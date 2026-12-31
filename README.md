@@ -60,6 +60,17 @@ video-library-rust.exe --lan --lan-write
 - 代理转码/换封装用 `tokio::process` 启动 ffmpeg，取消时 `taskkill /T /F` 终止进程树，进度通过 `-progress pipe:1` 解析。
 - 重复检测（精确/近似/多版本）在 Rust 版中是简化实现：按「大小+时长」「规范化文件名+时长」「同角色同编号」分组，评分保留项规则一致。
 
+## 测试
+
+- 单元测试：`cargo test`（12 个解析子系统测试全部通过；另有 3124 条生成用例与 Go 版逐字节差分对拍 0 差异）。
+- 端到端测试：`tests/e2e_core.py`（55 项：扫描入库、解析、缩略图、Range 播放、收藏/标签/进度/评分、合集、智能视图、规则、查重、备份、重命名、移出库与恢复等）与 `tests/e2e_extra.py`（31 项：HEVC 识别、旁挂字幕转 VTT、H.264 代理转码、HEVC 无损换封装、规则校验、画质校正、作者归一、文件名清洗、备份恢复、缓存清理等）。
+  - 运行方式：启动服务 `video-library-rust.exe --port 8897 --no-browser` 后执行 `python tests/e2e_core.py`（脚本内路径与端口按本机测试目录写死，可按需修改）。
+- 兼容性验证：直接加载 Go 版真实 `data/library.json`（11188 条视频 / 236 个合集 / 89 个标签），`/api/state`、`/api/videos` 筛选分页与分面计数结果一致。
+
+## 构建产物
+
+`build.bat` 会把 `target/release/video-library-rust.exe` 复制为项目根目录的 `视频库-Rust.exe`（约 5.9 MB 单文件，前端与词表已内嵌）。
+
 ## 许可
 
 个人项目，仅供本地使用。
