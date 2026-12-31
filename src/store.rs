@@ -19,6 +19,8 @@ pub struct Store {
     dirty: AtomicBool,
     pub rules: RwLock<RuleSet>,
     pub rules_path: PathBuf,
+    /// 启动时 library.json 存在但解析失败：为保护原文件，本次进程禁止覆盖写回。
+    pub parse_failed: bool,
 }
 
 pub fn err_str(e: impl std::fmt::Display) -> String {
@@ -225,6 +227,7 @@ impl Store {
         }
         let file = data_dir.join("library.json");
         let mut st: Storage = Storage::default();
+        let mut parse_failed = false;
         if let Ok(raw) = fs::read(&file) {
             match serde_json::from_slice::<Storage>(&raw) {
                 Ok(mut loaded) => {
@@ -237,7 +240,17 @@ impl Store {
                     st = loaded;
                 }
                 Err(e) => {
-                    eprintln!("[store] 解析 {} 失败: {}", file.display(), e);
+                    parse_failed = true;
+                    // 解析失败时保留原始文件副本，避免后续以空库覆盖导致数据丢失
+                    let stamp = format!("{:.0}", now_float());
+                    let bak = file.with_extension(format!("json.unparsed-{}.bak", stamp));
+                    let _ = fs::copy(&file, &bak);
+                    eprintln!(
+                        "[store] 解析 {} 失败: {}；已备份原文件到 {}，本次以空库启动（不会覆盖原库）",
+                        file.display(),
+                        e,
+                        bak.display()
+                    );
                 }
             }
         }
@@ -309,6 +322,7 @@ impl Store {
             dirty: AtomicBool::new(false),
             rules: RwLock::new(rules),
             rules_path,
+            parse_failed,
         });
         // 后台合并落盘（缩略图版本号等轻量改动）
         if let Ok(handle) = tokio::runtime::Handle::try_current() {
@@ -320,7 +334,7 @@ impl Store {
                     let Some(s) = upgrade(&weak) else { break };
                     if s.dirty.swap(false, Ordering::SeqCst) {
                         let data = s.mu.read().unwrap();
-                        save_storage_file(&s.file, &data);
+                        s.save_locked(&data);
                     }
                 }
             });
@@ -329,6 +343,11 @@ impl Store {
     }
 
     pub fn save_locked(&self, st: &Storage) -> bool {
+        if self.parse_failed {
+            // 原库文件无法解析：拒绝写回，保护用户数据不被空库覆盖
+            self.dirty.store(false, Ordering::SeqCst);
+            return false;
+        }
         save_storage_file(&self.file, st);
         self.dirty.store(false, Ordering::SeqCst);
         true
