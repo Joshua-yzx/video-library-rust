@@ -60,6 +60,21 @@ video-library-rust.exe --lan --lan-write
 - 代理转码/换封装用 `tokio::process` 启动 ffmpeg，取消时 `taskkill /T /F` 终止进程树，进度通过 `-progress pipe:1` 解析。
 - 重复检测（精确/近似/多版本）在 Rust 版中是简化实现：按「大小+时长」「规范化文件名+时长」「同角色同编号」分组，评分保留项规则一致。
 
+## 从 Go 版迁移数据（首次运行显示库为空时看这里）
+
+程序以 **exe 所在目录** 作为数据根（`exe 同级 data/`）。新目录的 `data/` 初始为空，所以首次双击出来是空库。
+把旧 Go 项目的数据拷过来即可（`video-library-go/data/` → `video-library-rust/data/`）：
+
+```bat
+robocopy "C://Users//yzx//PycharmProjects//video-library-go//data" "C://Users//yzx//PycharmProjects//video-library-rust//data" ^
+  library.json lan_token.txt backups thumbs /E
+```
+
+- 必需：`library.json`（索引与用户数据）、`thumbs/`（缩略图，缺失会重新抽帧）
+- 可选：`backups/`、`lan_token.txt`（局域网固定链接）、`rules.json`、`subs/`
+- `proxy/`、`remux/`、`tmp/` 是缓存，不需要迁
+- 启动后会自动对已有根目录做一次增量扫描（同 Go 版行为），完成后总数/合集/标签立即可见
+
 ## 测试
 
 - 单元测试：`cargo test`（12 个解析子系统测试全部通过；另有 3124 条生成用例与 Go 版逐字节差分对拍 0 差异）。
