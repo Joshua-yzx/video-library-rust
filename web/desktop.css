@@ -1,0 +1,60 @@
+/* ==========================================================================
+   PC / 桌面端适配层（最后加载；≤1000px 由 mobile.css 接管）
+   - 1001–1120：顶栏保持单行；筛选面板改为底部居中弹层（遮罩 + 完成按钮）
+   - 1001–1300：网格最小列宽降到 200px，修复 1024/1280 掉成 2 列超大卡片
+   - 全桌面端：可点击热区过小的控件（标签、添加标签、侧栏底部链接、主题切换等）
+   ========================================================================== */
+
+@media (min-width:1001px){
+  /* ---------- 过小字号：10–10.5px → 11px ---------- */
+  html[data-theme] .brand-sub{font-size:11px}
+  html[data-theme] .side-h span{font-size:11px}
+  html[data-theme] .fg-sub{font-size:11px}
+  html[data-theme] .thm .tn{font-size:11px}
+
+  /* ---------- 点击热区：文本按钮、侧栏小按钮、默认播放切换 ---------- */
+  html[data-theme] .foot-links button{padding:5px 3px;margin:-5px -3px}
+  html[data-theme] .ign-link{padding:5px 3px;margin:-5px -3px}
+  html[data-theme] .linkbtn{padding:4px 6px;margin:-4px -6px}
+  html[data-theme] .mini-btn{padding:4px 9px}
+  html[data-theme] .tsw{height:26px;padding:0 9px}
+
+  /* ---------- 卡片标签：略增高度与字号，× 的点击区放大到 16px ---------- */
+  html[data-theme] .card .tag{padding:2px 17px 2px 7px;font-size:11px}
+  html[data-theme] .card .tag .tx{display:none;right:0;top:0;bottom:0;width:16px;height:auto;transform:none;
+    align-items:center;justify-content:center;font-size:11px;padding:0}
+  html[data-theme] .card .tag:hover .tx,html[data-theme] .card .tag:focus-within .tx{display:flex}
+  html[data-theme] .card .addtag{padding:3px 7px;font-size:11px}
+}
+
+/* ---------- 1001–1300：网格密度 ---------- */
+@media (min-width:1001px) and (max-width:1300px){
+  html[data-theme] .grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr)) !important}
+}
+
+/* ---------- 1001–1120：紧凑顶栏 + 底部居中筛选弹层 ---------- */
+@media (min-width:1001px) and (max-width:1120px){
+  html[data-theme] .topbar{flex-wrap:nowrap;gap:8px}
+  html[data-theme] .topbar .search{flex:1 1 160px;min-width:0;max-width:none}
+  html[data-theme] .topbar .search input::placeholder{font-size:12px}
+  html[data-theme] .top-actions{flex:0 0 auto;flex-wrap:nowrap;gap:4px}
+  html[data-theme] .top-actions .vsep{display:none}
+  html[data-theme] .top-actions .btn{padding-left:9px;padding-right:9px;white-space:nowrap;font-size:12.5px}
+
+  html[data-theme] .facet{
+    position:fixed;left:50%;right:auto;top:auto;bottom:0;transform:translateX(-50%);
+    width:min(560px,calc(100vw - 32px));max-width:none;max-height:82vh;z-index:170;
+    border-radius:18px 18px 0 0;border:0;border-top:1px solid var(--line-2);
+    box-shadow:0 -18px 60px rgba(0,0,0,.55);background:var(--panel);
+    padding:0 12px 18px;
+  }
+  .facet-mhead{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:4;
+    margin:0 -12px 2px;padding:11px 16px;background:var(--panel);border-bottom:1px solid var(--line);
+    border-radius:18px 18px 0 0;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+  .facet-mhead .fm-title{font-size:15px;font-weight:700;color:var(--text)}
+  .facet-mhead .btn{height:34px;min-height:34px;padding:0 18px;font-size:13px;border-radius:9px}
+  .msheet-mask{display:none;position:fixed;inset:0;z-index:150;background:rgba(6,7,10,.56);
+    -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+  .msheet-mask.show{display:block}
+  html.m-sheet-open,html.m-sheet-open body{overflow:hidden}
+}

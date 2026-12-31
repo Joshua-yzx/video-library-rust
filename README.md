@@ -1,0 +1,65 @@
+# 视频库 · Rust 版
+
+> 本地视频库（原 `video-library-go`）的 Rust 重写版本：同一套 HTTP API 与 `data/library.json` 数据格式，
+> 前端 `web/` 原样复用，后端全部用 Rust 重新实现。
+
+单文件可执行程序，零外部服务依赖：添加本机文件夹 → 自动扫描解析 → 生成缩略图 → 分面筛选 / 标签 / 收藏 / 打卡 / 合集 / 智能视图 → 页内播放（H.264 代理 / HEVC 无损换封装）/ mpv 原画播放 → 自动整理规则 / 库体检 / 重复清理 / 备份还原。
+
+## 构建与运行
+
+```bat
+:: 需要 Rust 工具链（stable，x86_64-pc-windows-gnu 或 msvc）
+cargo build --release
+:: 产物：target\release\video-library-rust.exe
+```
+
+```bat
+:: 运行（默认自动打开浏览器 http://127.0.0.1:8770/）
+video-library-rust.exe
+video-library-rust.exe --port 9000 --no-browser
+:: 局域网模式：监听 0.0.0.0，启用 token 鉴权；--lan-write 放开远程写操作
+video-library-rust.exe --lan --lan-write
+```
+
+环境变量：`PORT`（默认 8770）、`MPV_EXE`、`FFPROBE_EXE`、`FFMPEG_EXE`。
+`web/` 通过 `include_dir!` 编译期嵌入可执行文件；`role_map.json` / `title_zh.json` / `title_zh_words.json` 同样内嵌。
+数据目录为 exe 同级 `data/`（`library.json`、`rules.json`、`thumbs/`、`proxy/`、`remux/`、`subs/`、`backups/`、`lan_token.txt`）。
+可直接把旧版 Go 的 `data/` 拷贝过来复用，`library.json` 格式完全兼容（`parser_ver` 低于 10 时启动自动迁移）。
+
+## 代码结构
+
+| 文件 | 职责 |
+|---|---|
+| `src/main.rs` | CLI、监听地址、局域网 URL、启动流程 |
+| `src/model.rs` | 全部数据结构（与 Go 版 JSON 字段一一对应：Video / Storage / Facets / PageResult / StateResp …） |
+| `src/store.rs` | 存储引擎：JSON 原子持久化、迁移、筛选匹配、排序、分页、分面、状态、空间统计；标签/批量/进度/待归类 |
+| `src/parser.rs` | 文件名解析流水线（角色归一、作者提取、标题中文名、作品月份、分档）——逐函数移植自 Go |
+| `src/rules.rs` | 自动整理规则引擎（`data/rules.json` 默认规则包、dry-run、应用、自动标签对账） |
+| `src/extras.rs` | 智能视图、合集、评分备注、统计、关联推荐、库体检、画质校正、作者归一、重复检测、忽略表、孤儿数据迁移 |
+| `src/library.rs` | 扫描、ffprobe 探测、缩略图、代理转码 / 换封装任务、重命名 / 删除 / 回收站、mpv 启动 |
+| `src/media.rs` | 字幕轨道与 WebVTT 转换、批量文件名清洗、合集排序 / M3U 导出 |
+| `src/backup.rs` | gzip 快照备份、恢复、缓存统计与清理、自动淘汰 |
+| `src/jobs.rs` | 后台任务中心（串行写任务、进度、取消） |
+| `src/handlers.rs` / `src/handlers_extra.rs` | axum 路由与全部 HTTP handler、静态资源、Range 文件服务、局域网鉴权中间件 |
+| `src/util.rs` | 时间/日期、SHA1 id、路径规范化、URL query 编解码、自然排序等 |
+| `web/` | 前端（与 Go 版保持一致） |
+
+## 与 Go 版的对应关系
+
+- **API**：路由表、请求/响应 JSON 字段与 Go 版逐一对齐（`/api/state`、`/api/videos`、`/api/orig/{id}`、`/api/proxy/*`、`/api/remux/*`、`/api/rules*`、`/api/backups*` 等全部端点）。
+- **数据格式**：`library.json` 的字段、`omitempty` 语义、视频 id（规范化路径 sha1 前 12 位）、根目录 id（`r` + sha1 前 9 位）与 Go 版一致，可无缝读取既有库。
+- **解析规则**：`parser.rs` 逐函数对照 `parse.go` / `rolenorm.go` / `author.go` / `titlezh.go` / `workmonth.go` 移植，`PARSER_VERSION = 10`。
+- **前端**：`web/` 目录原样复用（静态资源版本 ui37），接口完全兼容。
+
+## 实现差异（有意为之的取舍）
+
+- HTTP 框架换成 `axum` + `tokio`，并发模型从 goroutine 改为 async task + 阻塞线程池（扫描/探测/缩略图在 `spawn_blocking` 中执行）。
+- 缩略图用 `ffmpeg` 抽帧（失败回退 `mpv --vo=image`），不再做 JPEG 质量打分优选；`data/thumbs/{id}.jpg` 命名与读取逻辑不变。
+- 回收站通过 PowerShell 调用 `Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(..., SendToRecycleBin)`，行为与 `SHFileOperationW` 一致。
+- mpv 窗口置前（原 `winfocus_windows.go`）与 Shell 接口选中文件已在 Rust 版中简化：仅 `explorer.exe /select,<path>`，不再强制前台。
+- 代理转码/换封装用 `tokio::process` 启动 ffmpeg，取消时 `taskkill /T /F` 终止进程树，进度通过 `-progress pipe:1` 解析。
+- 重复检测（精确/近似/多版本）在 Rust 版中是简化实现：按「大小+时长」「规范化文件名+时长」「同角色同编号」分组，评分保留项规则一致。
+
+## 许可
+
+个人项目，仅供本地使用。

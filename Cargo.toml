@@ -1,0 +1,33 @@
+[package]
+name = "video-library-rust"
+version = "1.0.0"
+edition = "2021"
+description = "本地视频库（Rust 重构版）：扫描、解析、筛选、播放、整理一体化服务"
+
+[[bin]]
+name = "video-library-rust"
+path = "src/main.rs"
+
+[dependencies]
+# 依赖版本说明：
+# - 使用 axum 0.8 + tokio 异步运行时；tokio / mio / socket2 固定在以下版本，
+#   是为了在 x86_64-pc-windows-gnu 工具链（无 MSVC、无独立 dlltool/as）下可直接编译：
+#   更新的 windows-sys 0.61 会在 gnu 目标下走 raw-dylib，需要调用 dlltool 生成导入库，
+#   而 rustup 自带的最小 mingw 工具链缺少汇编器 as，会导致链接失败。
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio"] }
+tokio = { version = "=1.44.2", features = ["rt-multi-thread", "macros", "net", "time", "sync", "process", "fs", "io-util", "signal"] }
+mio = "=1.0.4"
+socket2 = "=0.5.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+regex = "1"
+sha1 = "0.10"
+flate2 = "1"
+include_dir = "0.7"
+tokio-util = { version = "0.7", features = ["io"] }
+
+[profile.release]
+opt-level = 2
+lto = "thin"
+codegen-units = 4
+strip = true
