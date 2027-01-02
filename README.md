@@ -86,6 +86,8 @@ robocopy "C://Users//yzx//PycharmProjects//video-library-go//data" "C://Users//y
 
 `build.bat` 会把 `target/release/video-library-rust.exe` 复制为项目根目录的 `视频库-Rust.exe`（约 5.9 MB 单文件，前端与词表已内嵌）。
 
+exe 带应用图标与版本信息（资源管理器/任务栏/文件属性可见）：`assets/app.ico`（16/24/32/48/64/128/256 七种尺寸）由 `build.rs` 在构建时解析并生成 `.rsrc` 资源节（RT_ICON + RT_GROUP_ICON + `VS_VERSIONINFO`），以 COFF 目标文件形式交给链接器，不依赖 windres / rc.exe。想换图标只需替换 `assets/app.ico`（或用 `python assets/make_icon.py` 重新生成，需 numpy + Pillow，`assets/icon-256.png` 为预览图）再 `cargo build --release`。
+
 ## 许可
 
 个人项目，仅供本地使用。
