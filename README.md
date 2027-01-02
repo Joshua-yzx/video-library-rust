@@ -94,7 +94,8 @@ video-library-rust.exe --lan --lan-write
 - HTTP 框架换成 `axum` + `tokio`，并发模型从 goroutine 改为 async task + 阻塞线程池（扫描/探测/缩略图在 `spawn_blocking` 中执行）。
 - 缩略图用 `ffmpeg` 抽帧（失败回退 `mpv --vo=image`），不再做 JPEG 质量打分优选；`data/thumbs/{id}.jpg` 命名与读取逻辑不变。
 - 回收站通过 PowerShell 调用 `Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(..., SendToRecycleBin)`，行为与 `SHFileOperationW` 一致。
-- mpv 窗口置前（原 `winfocus_windows.go`）与 Shell 接口选中文件已在 Rust 版中简化：仅 `explorer.exe /select,"<path>"`，不再强制前台。注意 explorer 只按原始命令行解析参数，必须用 `CommandExt::raw_arg` 原样拼接 `/select,"<路径>"`；用 `Command::arg` 会让 Rust 按 CRT 规则把整串再包一层引号并转义内部引号（`"/select,\"G:\..."`），explorer 解析失败后不会打开任何窗口。
+- mpv 窗口置前由 `src/winfocus.rs` 复刻 Go 版 `winfocus_windows.go`（`open_mpv` 起进程后异步调用）：Alt 键解锁前台锁定 + TOPMOST/NOTOPMOST 顶 Z 序 + 附加到当前前台线程输入队列后 `SetForegroundWindow` + `SwitchToThisWindow` 兜底，窗口慢启动时最多重试 3 次。
+- Shell 接口选中文件在 Rust 版中简化：仅 `explorer.exe /select,"<path>"`，不再强制前台。注意 explorer 只按原始命令行解析参数，必须用 `CommandExt::raw_arg` 原样拼接 `/select,"<路径>"`；用 `Command::arg` 会让 Rust 按 CRT 规则把整串再包一层引号并转义内部引号（`"/select,\"G:\..."`），explorer 解析失败后不会打开任何窗口。
 - 代理转码/换封装用 `tokio::process` 启动 ffmpeg，取消时 `taskkill /T /F` 终止进程树，进度通过 `-progress pipe:1` 解析。
 - 重复检测（精确/近似/多版本）在 Rust 版中是简化实现：按「大小+时长」「规范化文件名+时长」「同角色同编号」分组，评分保留项规则一致。
 

@@ -1188,7 +1188,13 @@ impl Library {
             use std::os::windows::process::CommandExt;
             cmd.creation_flags(0x00000008 | 0x00000200); // DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
         }
-        cmd.spawn().map_err(|e| format!("启动 mpv 失败：{}", e))?;
+        let child = cmd.spawn().map_err(|e| format!("启动 mpv 失败：{}", e))?;
+        // 后台服务不是前台进程，Windows 前台锁定会把新开的 mpv 窗口压在其它窗口下面，
+        // 这里异步把 mpv 主窗口提到最前（同 Go 版 focusProcessWindowAsync）。
+        #[cfg(windows)]
+        crate::winfocus::focus_process_window_async(child.id());
+        #[cfg(not(windows))]
+        let _ = child;
         Ok(count)
     }
 

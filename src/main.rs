@@ -19,6 +19,8 @@ mod tray;
 #[cfg(windows)]
 mod tray_menu;
 mod util;
+#[cfg(windows)]
+mod winfocus;
 
 use handlers::App;
 use library::Library;
