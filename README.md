@@ -23,6 +23,8 @@ video-library-rust.exe --lan --lan-write
 
 发布 exe 是 Windows GUI 子系统（`main.rs` 里 `windows_subsystem = "windows"` 仅对 release 生效）：**双击运行不弹黑色终端窗口**，只自动打开浏览器页面；端口已被占用（已有实例在运行）时直接打开现有页面后退出，不会报错弹窗。从 cmd / 批处理启动时会 `AttachConsole` 挂回父控制台，终端里照常看到启动日志、可按 Ctrl+C 停止；没有终端可看时，致命错误与 panic 追加到 `data/_startup_err.log`。调试用 `cargo run`（debug 构建）仍为控制台子系统，日志直接打印。
 
+退出服务：网页侧栏底部「退出」按钮（确认后调用本机专属接口 `POST /api/shutdown`，axum 优雅关闭并结束仍在运行的代理转码/封装 ffmpeg；非本机请求返回 403）。也可以直接结束进程（任务管理器或 `taskkill /F /IM 视频库-Rust.exe`）。
+
 环境变量：`PORT`（默认 8770）、`MPV_EXE`、`FFPROBE_EXE`、`FFMPEG_EXE`。
 `web/` 通过 `include_dir!` 编译期嵌入可执行文件；`role_map.json` / `title_zh.json` / `title_zh_words.json` 同样内嵌。
 数据目录为 exe 同级 `data/`（`library.json`、`rules.json`、`thumbs/`、`proxy/`、`remux/`、`subs/`、`backups/`、`lan_token.txt`）。

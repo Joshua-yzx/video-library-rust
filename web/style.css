@@ -890,3 +890,13 @@ details[open] > .fg-title .fg-right::after{transform:rotate(45deg)}
 .cm-idx{width:28px;color:var(--muted);font-variant-numeric:tabular-nums}
 .cm-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 a.fclear{text-decoration:none;display:inline-flex;align-items:center}
+
+/* ---------- 退出服务 ---------- */
+#btnQuitApp:hover{color:var(--danger,#f06a75)}
+#quitOverlay{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(8,8,10,.62);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:quitFade .25s ease both}
+@keyframes quitFade{from{opacity:0}to{opacity:1}}
+.quit-card{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;max-width:360px;padding:28px 34px;border-radius:16px;background:var(--panel,#141519);border:1px solid var(--line-2,rgba(255,255,255,.12));color:var(--text,#f1f2f4);box-shadow:0 24px 60px -18px rgba(0,0,0,.6);animation:quitPop .28s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes quitPop{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+.quit-card b{font-size:16px;font-weight:650;letter-spacing:.01em}
+.quit-card span{font-size:12.5px;line-height:1.75;color:var(--muted,#9aa0ac)}
+.quit-logo{width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;color:#1c0c05;background:linear-gradient(135deg,#ff8d5f,#ff5f7e);box-shadow:0 8px 18px -6px rgba(255,122,77,.55),inset 0 1px 0 rgba(255,255,255,.25);margin-bottom:2px}

@@ -5,22 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f2ede3">
 <title>视频库 · 本地 mpv 播放器</title>
-<link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=ui37">
-<link rel="icon" type="image/x-icon" sizes="any" href="/static/favicon.ico?v=ui37">
-<link rel="apple-touch-icon" href="/static/favicon-180.png?v=ui37">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=ui38">
+<link rel="icon" type="image/x-icon" sizes="any" href="/static/favicon.ico?v=ui38">
+<link rel="apple-touch-icon" href="/static/favicon-180.png?v=ui38">
 <script>
 (function(){try{var ok=['paper','obsidian','aurora','kanagawa','latte','brutal','warm','ink'];var p=new URLSearchParams(location.search).get('theme');var t=localStorage.getItem('vl-theme');if(ok.indexOf(p)>=0){t=p;localStorage.setItem('vl-theme',t);}if(ok.indexOf(t)<0)t='paper';var d=document.documentElement;d.setAttribute('data-theme',t);if(t==='warm'||t==='ink')d.setAttribute('data-skin','cinnabar');}catch(e){document.documentElement.setAttribute('data-theme','paper');}})();
 </script>
-<link rel="stylesheet" href="/static/style.css?v=ui37">
-<link rel="stylesheet" href="/static/theme-paper.css?v=ui37">
-<link rel="stylesheet" href="/static/theme-aurora.css?v=ui37">
-<link rel="stylesheet" href="/static/theme-kanagawa.css?v=ui37">
-<link rel="stylesheet" href="/static/theme-latte.css?v=ui37">
-<link rel="stylesheet" href="/static/theme-brutal.css?v=ui37">
-<link rel="stylesheet" href="/static/theme-warmink.css?v=ui37">
-<link rel="stylesheet" href="/static/theme-signatures.css?v=ui37">
-<link rel="stylesheet" href="/static/mobile.css?v=ui37">
-<link rel="stylesheet" href="/static/desktop.css?v=ui37">
+<link rel="stylesheet" href="/static/style.css?v=ui38">
+<link rel="stylesheet" href="/static/theme-paper.css?v=ui38">
+<link rel="stylesheet" href="/static/theme-aurora.css?v=ui38">
+<link rel="stylesheet" href="/static/theme-kanagawa.css?v=ui38">
+<link rel="stylesheet" href="/static/theme-latte.css?v=ui38">
+<link rel="stylesheet" href="/static/theme-brutal.css?v=ui38">
+<link rel="stylesheet" href="/static/theme-warmink.css?v=ui38">
+<link rel="stylesheet" href="/static/theme-signatures.css?v=ui38">
+<link rel="stylesheet" href="/static/mobile.css?v=ui38">
+<link rel="stylesheet" href="/static/desktop.css?v=ui38">
 </head>
 <body>
 <div class="app" id="app">
@@ -89,6 +89,7 @@
         <button id="openBackup" title="数据备份与恢复">备份</button>
         <button id="openRules" title="自动整理规则">规则</button>
         <button id="openDash" title="我的看板">看板</button>
+        <button id="btnQuitApp" title="退出视频库服务（关闭后台进程，需要时重新双击 exe 启动）">退出</button>
       </div>
       <div class="foot-row"><button class="ign-link" id="openIgnored" title="仅从库中移除、未删除文件的视频（可恢复入库）"><span>已移出库</span><b id="c-ignored">0</b></button></div>
       <div class="foot-row"><span class="dot" id="mpvDot"></span><span id="mpvText">mpv 未检测到</span></div>
@@ -403,6 +404,6 @@
 <div class="jobdock" id="jobDock" hidden></div>
 
 <div class="toast" id="toast"></div>
-<script src="/static/app.js?v=ui37"></script>
+<script src="/static/app.js?v=ui38"></script>
 </body>
 </html>

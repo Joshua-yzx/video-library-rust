@@ -100,6 +100,7 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/favicon.ico", get(h_favicon))
         .route("/static/{*path}", get(h_static))
         .route("/api/state", get(h_state))
+        .route("/api/shutdown", post(h_shutdown))
         .route("/api/storage", get(h_storage))
         .route("/api/tags", get(h_tags_list))
         .route("/api/videos", get(h_videos))
@@ -371,6 +372,21 @@ async fn h_state(State(app): State<Arc<App>>) -> Response {
     let mut st = lib.store.state(!lib.mpv.is_empty(), !lib.ffprobe.is_empty(), !lib.ffmpeg.is_empty(), lib.scanning_count(), lib.thumbs_pending());
     st.lan = app.lan;
     ok_json(serde_json::to_value(st).unwrap_or(json!({})))
+}
+
+/// 退出服务：仅允许本机（回环地址）调用，供 Web 页面侧栏「退出」按钮使用。
+/// 先正常返回响应，再触发 axum 优雅关闭；1.5 秒后兜底强退，避免预览/长连接拖住进程。
+async fn h_shutdown(ConnectInfo(addr): ConnectInfo<SocketAddr>) -> Response {
+    if !addr.ip().is_loopback() {
+        return err_json(StatusCode::FORBIDDEN, "仅本机可退出服务");
+    }
+    tokio::spawn(async {
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        crate::signal_shutdown();
+        tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
+        std::process::exit(0);
+    });
+    ok_json(json!({ "ok": true, "message": "服务正在退出" }))
 }
 
 async fn h_storage(State(app): State<Arc<App>>) -> Response {

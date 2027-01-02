@@ -164,6 +164,18 @@ fn append_error_log(base: &std::path::Path, line: &str) {
     }
 }
 
+/// 退出信号：Web 页面点「退出」→ POST /api/shutdown → 触发 axum 优雅关闭。
+static SHUTDOWN: std::sync::OnceLock<tokio::sync::Notify> = std::sync::OnceLock::new();
+
+pub fn shutdown_notify() -> &'static tokio::sync::Notify {
+    SHUTDOWN.get_or_init(tokio::sync::Notify::new)
+}
+
+/// 通知主循环退出服务（可从任意线程 / 异步任务调用，未 poll 前触发也会被记住）。
+pub fn signal_shutdown() {
+    shutdown_notify().notify_one();
+}
+
 #[tokio::main]
 async fn main() {
     attach_parent_console();
@@ -252,10 +264,17 @@ async fn main() {
     }
 
     let router = handlers::router(app);
-    if let Err(e) = axum::serve(listener, router.into_make_service_with_connect_info::<SocketAddr>()).await {
+    let shutdown = shutdown_notify().notified();
+    if let Err(e) = axum::serve(listener, router.into_make_service_with_connect_info::<SocketAddr>())
+        .with_graceful_shutdown(async move { shutdown.await; })
+        .await
+    {
         append_error_log(&base_dir, &format!("服务退出: {}", e));
         std::process::exit(1);
     }
+    // 正常退出（页面「退出」/ ⌘）前结束仍在跑的代理转码、封装子进程，避免留下孤儿 ffmpeg
+    lib.shutdown_children();
+    println!("视频库服务已退出");
 }
 
 #[allow(dead_code)]

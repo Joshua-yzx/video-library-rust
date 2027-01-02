@@ -1192,6 +1192,20 @@ impl Library {
         Ok(count)
     }
 
+    /// 服务退出时结束仍在运行的代理转码 / 封装子进程，避免留下孤儿 ffmpeg。
+    pub fn shutdown_children(&self) {
+        let mut pids: Vec<u32> = Vec::new();
+        if let Ok(m) = self.proxy_tasks.lock() {
+            pids.extend(m.values().filter_map(|t| t.pid));
+        }
+        if let Ok(m) = self.remux_tasks.lock() {
+            pids.extend(m.values().filter_map(|t| t.pid));
+        }
+        for pid in pids {
+            kill_process_tree(pid);
+        }
+    }
+
     pub fn reveal(&self, path: &str) -> Result<String, String> {
         if path.trim().is_empty() {
             return Err("视频路径为空".into());

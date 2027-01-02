@@ -3958,6 +3958,27 @@
   }
   const btnDash = $('#openDash'); if (btnDash) btnDash.addEventListener('click', openDash);
 
+  /* ---- 退出服务（优雅关闭后台进程） ---- */
+  const btnQuitApp = $('#btnQuitApp');
+  if (btnQuitApp) btnQuitApp.addEventListener('click', async () => {
+    if (!window.confirm('退出视频库服务？\n\n退出后后台进程结束，本页面将无法继续使用。\n需要时重新双击「视频库-Rust.exe」即可再次启动。')) return;
+    try {
+      await api('/api/shutdown', { method: 'POST', body: {} });
+    } catch (err) {
+      const msg = String((err && err.message) || '');
+      if (/403|403|forbidden|仅本机|safe mode|blocked/i.test(msg)) { toast('退出失败：' + msg, true); return; }
+      // 服务已退出导致连接被断开也算成功
+    }
+    showQuitOverlay();
+  });
+  function showQuitOverlay() {
+    if ($('#quitOverlay')) return;
+    const o = document.createElement('div');
+    o.id = 'quitOverlay';
+    o.innerHTML = '<div class="quit-card"><div class="quit-logo"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M8.2 5.6v12.8a.9.9 0 0 0 1.37.77l10.4-6.4a.9.9 0 0 0 0-1.54L9.57 4.83A.9.9 0 0 0 8.2 5.6z" fill="currentColor"/></svg></div><b>视频库服务已退出</b><span>后台进程已停止，可以关闭此页面了。<br>需要时重新双击「视频库-Rust.exe」即可再次启动。</span></div>';
+    document.body.appendChild(o);
+  }
+
   /* ---- 任务浮层 ---- */
   let lastJobStatus = {};
   async function pollJobs() {
