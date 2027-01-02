@@ -582,7 +582,11 @@ details[open] > .fg-title .fg-right::after{transform:rotate(45deg)}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important}
-  html[data-theme] .card:hover,.thm:hover,.btn:hover{transform:none !important}
+  /* 关闭悬停「上浮/放大」装饰动效。例外：环形放映台（carousel）的 .card 靠 transform 做 3D 摆位，
+     不能重置为 none，否则鼠标悬停时卡片会从轮播位跳到 #grid 中心（错位）。 */
+  html[data-theme]:not([data-theme="carousel"]) .card:hover,
+  html[data-theme] .thm:hover,
+  html[data-theme] .btn:hover{transform:none !important}
 }
 
 /* ---------- page-internal player ---------- */

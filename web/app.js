@@ -4047,6 +4047,8 @@
     }, true);
     grid.addEventListener('mousemove', e => {
       if (!layIs('carousel')) return;
+      // 系统开了「减少动态效果」时不做 3D 跟随倾斜（否则去掉过渡后会生硬跳动）
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       const r = grid.getBoundingClientRect(); if (!r.width || !r.height) return;
       const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
       grid.style.setProperty('--cry', (x * 6).toFixed(2) + 'deg');
@@ -4147,8 +4149,13 @@
     carRender();
   }
   function applyCarouselDecor(on) {
-    if (on) { setupCarouselDecor(); layEnterTheme('carousel', '环形放映台'); carRebuild(); }
-    else layLeaveTheme('carousel');
+    if (on) {
+      setupCarouselDecor();
+      layEnterTheme('carousel', '环形放映台');
+      const g = $('#grid');
+      if (g) { g.style.setProperty('--cry', '0deg'); g.style.setProperty('--crx', '0deg'); }
+      carRebuild();
+    } else layLeaveTheme('carousel');
   }
 
   /* ============================ 竖幕海报流（wall） ============================ */
