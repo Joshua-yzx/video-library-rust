@@ -5,135 +5,9 @@
    粗野主题（brutal）保持原样，本文件不覆盖。
    ========================================================================== */
 
-/* ==========================================================================
-   1. 米纸 Rice Paper —— 线装印谱
-   宣纸帘纹底 / 宋体排版 / 朱砂藏书印 / 深墨蓝书脊针脚 / 版框式装帧卡片
-   ========================================================================== */
-html[data-theme="paper"]{
-  --paper-serif:"Songti SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun",serif;
-  --paper-seal:#b23a2b;
-}
-/* 宣纸帘纹：横向织纹 + 竖向帘线，叠在暖色光晕之上 */
-html[data-theme="paper"] body::before{
-  background-image:
-    repeating-linear-gradient(0deg, rgba(104,84,52,.05) 0 1px, transparent 1px 4px),
-    repeating-linear-gradient(90deg, rgba(104,84,52,.038) 0 1px, transparent 1px 26px),
-    radial-gradient(1100px 520px at 90% -12%, rgba(47,75,216,.07), transparent 62%),
-    radial-gradient(900px 500px at 0% 0%, rgba(196,152,92,.16), transparent 58%);
-}
-/* 书脊：右侧装订线 + 竖向线装针脚 */
-html[data-theme="paper"] .side{
-  width:240px;padding:16px 24px 14px 12px;
-  background-color:#161d2d;
-  background-image:
-    linear-gradient(90deg, transparent calc(100% - 16px), rgba(255,255,255,.16) calc(100% - 16px) calc(100% - 15px), transparent calc(100% - 15px)),
-    repeating-linear-gradient(180deg, rgba(248,241,230,.5) 0 2px, transparent 2px 54px),
-    linear-gradient(180deg,#1c2538 0%,#161d2d 100%);
-  background-size:100% 100%, 9px 100%, auto;
-  background-position:0 0, right 4px top 4px, 0 0;
-  background-repeat:no-repeat, repeat-y, no-repeat;
-}
-/* 朱砂藏书印：方形红印，内嵌米白细框 */
-html[data-theme="paper"] .logo{
-  width:34px;height:34px;border-radius:5px;transform:rotate(-2.5deg);
-  background:var(--paper-seal);color:#fbf4e4;
-  box-shadow:inset 0 0 0 1.5px #fbf4e4, inset 0 0 0 3px var(--paper-seal), 0 4px 10px -5px rgba(0,0,0,.7);
-}
-html[data-theme="paper"] .brand-name{font-family:var(--paper-serif);font-size:19px;font-weight:700;letter-spacing:.16em;line-height:1.2}
-html[data-theme="paper"] .brand-sub{letter-spacing:.14em;color:#8b96ad}
-/* 侧栏小标题：宋体 + 朱砂小方点 + 短引线 */
-html[data-theme="paper"] .side-h{align-items:center;gap:8px}
-html[data-theme="paper"] .side-h > span{display:inline-flex;align-items:center;gap:7px;font-family:var(--paper-serif);font-size:11.5px;font-weight:700;letter-spacing:.2em;color:#aab5cc}
-html[data-theme="paper"] .side-h > span::before{content:"";width:5px;height:5px;flex:none;background:var(--paper-seal);transform:rotate(45deg)}
-html[data-theme="paper"] .side-h > span::after{content:"";width:16px;height:1px;background:linear-gradient(90deg,rgba(255,255,255,.3),transparent)}
-/* 导航：线装书签，激活项左侧压靛蓝书脊条 */
-html[data-theme="paper"] .navi{border-radius:6px;letter-spacing:.02em}
-html[data-theme="paper"] .navi.on{
-  background:#f7f1e6;color:#1c2538;font-weight:700;border-radius:3px 7px 7px 3px;
-  box-shadow:inset 4px 0 0 #2f4bd8, 0 4px 12px -6px rgba(0,0,0,.55);
-}
-html[data-theme="paper"] .navi.on b{color:#2f4bd8;font-weight:700}
-/* 顶栏：活字印刷双细线 */
-html[data-theme="paper"] .topbar{background:rgba(244,239,230,.9);border-bottom:none;box-shadow:0 1px 0 rgba(46,38,26,.1)}
-html[data-theme="paper"] .topbar::after{
-  content:"";position:absolute;left:0;right:0;bottom:-4px;height:3px;pointer-events:none;
-  background:linear-gradient(180deg, rgba(46,38,26,.16) 0 1px, transparent 1px 2px, rgba(46,38,26,.1) 2px 3px);
-}
-/* 控件：直角铅印块 + 压印投影 */
-html[data-theme="paper"] .search input{height:38px;border-radius:5px;border:1px solid rgba(46,38,26,.28);background:#fffdf8;box-shadow:inset 0 1px 2px rgba(46,38,26,.06)}
-html[data-theme="paper"] .search input:focus{border-color:#2f4bd8;background:#fff;box-shadow:0 0 0 1px #2f4bd8, 0 0 0 4px rgba(47,75,216,.12)}
-html[data-theme="paper"] .search-kbd{border-radius:3px;background:#f1ece1;border-color:rgba(46,38,26,.22);color:#6f675b}
-html[data-theme="paper"] .btn{height:36px;border-radius:4px;border:1px solid rgba(46,38,26,.3);background:#fffdf8;color:#2c2820;font-weight:700;letter-spacing:.05em;box-shadow:0 1px 0 rgba(46,38,26,.12)}
-html[data-theme="paper"] .btn:hover{background:#fff;border-color:#2f4bd8;color:#1c2538}
-html[data-theme="paper"] .btn.primary{background:#2f4bd8;border-color:#243bb4;color:#fff;box-shadow:0 3px 0 #1b2e96, 0 10px 18px -12px rgba(47,75,216,.7)}
-html[data-theme="paper"] .btn.primary:hover{background:#2842cc;border-color:#1f349e;color:#fff;box-shadow:0 4px 0 #1b2e96, 0 12px 20px -12px rgba(47,75,216,.75)}
-html[data-theme="paper"] .btn.primary:active{transform:translateY(2px);box-shadow:0 1px 0 #1b2e96}
-html[data-theme="paper"] .btn.ghost{border-color:transparent;background:transparent;box-shadow:none;color:#5c5548}
-html[data-theme="paper"] .btn.on{background:#e9edfb;border-color:rgba(47,75,216,.36);color:#243cae;box-shadow:none}
-html[data-theme="paper"] .btn.sm{height:29px;border-radius:3px}
-html[data-theme="paper"] .sel{height:36px;border-radius:4px;border:1px solid rgba(46,38,26,.28);background-color:#fffdf8;box-shadow:0 1px 0 rgba(46,38,26,.1);font-weight:600}
-/* 筛选面板：古籍书页，靛蓝双线书眉 + 朱砂小印 */
-html[data-theme="paper"] .facet{
-  border-radius:6px;border:1px solid rgba(46,38,26,.18);border-top:5px double #2f4bd8;background:#fffdf8;
-  box-shadow:2px 2px 0 rgba(46,38,26,.08), 0 18px 36px -26px rgba(46,38,26,.45);
-}
-html[data-theme="paper"] .facet-head{border-bottom:1px solid rgba(46,38,26,.1);margin-bottom:2px;padding-bottom:10px}
-html[data-theme="paper"] .facet-title{font-family:var(--paper-serif);font-size:15px;font-weight:700;letter-spacing:.12em;color:#211d17;display:flex;align-items:center;gap:8px}
-html[data-theme="paper"] .facet-title::before{content:"";width:9px;height:9px;flex:none;background:var(--paper-seal);border-radius:1px;box-shadow:inset 0 0 0 1px rgba(255,253,248,.55)}
-html[data-theme="paper"] .linkbtn{font-weight:600}
-html[data-theme="paper"] .fg-title{font-weight:700;color:#4a443a}
-html[data-theme="paper"] .fcheck{border-radius:3px}
-html[data-theme="paper"] .frole-search input{border-radius:4px}
-html[data-theme="paper"] .fchip2,html[data-theme="paper"] .fmore{border-radius:3px}
-html[data-theme="paper"] .tagmode{border-radius:4px}
-/* 卡片：版框装帧 —— 朱砂书签垂在正文右上，缩略图外加米白卡纸 + 墨线 */
-html[data-theme="paper"] .grid{gap:20px}
-html[data-theme="paper"] .card{
-  border-radius:5px;border:1px solid rgba(46,38,26,.2);background:#fffdf8;
-  box-shadow:2px 2px 0 rgba(46,38,26,.07), 0 14px 26px -22px rgba(46,38,26,.4);
-}
-html[data-theme="paper"] .card:hover{
-  border-color:rgba(47,75,216,.55);
-  box-shadow:3px 3px 0 rgba(47,75,216,.22), 0 22px 36px -24px rgba(46,38,26,.5);
-}
-html[data-theme="paper"] .thumb{
-  width:auto;margin:7px 7px 0;border-radius:2px;
-  box-shadow:0 0 0 3px #fffdf8, 0 0 0 4px rgba(28,37,56,.3);
-}
-html[data-theme="paper"] .card .body{position:relative;padding:13px 14px 13px;gap:7px}
-html[data-theme="paper"] .body::after{
-  content:"";position:absolute;right:14px;top:-3px;width:6px;height:17px;border-radius:0 0 2px 2px;
-  background:var(--paper-seal);box-shadow:0 1px 2px rgba(0,0,0,.2);
-}
-html[data-theme="paper"] .song{font-family:var(--paper-serif);font-size:15px;font-weight:700;line-height:1.45;letter-spacing:.02em;color:#1f1b15;padding-right:10px}
-html[data-theme="paper"] .song:hover{color:#243cae}
-html[data-theme="paper"] .role{color:#243cae;font-weight:700}
-html[data-theme="paper"] .meta{letter-spacing:.01em}
-/* 标签与徽章：铅字小方签，待归类为朱砂虚线印 */
-html[data-theme="paper"] .tag{border-radius:3px;background:#f5f0e6;border:1px solid rgba(46,38,26,.14);color:#544d41}
-html[data-theme="paper"] .tag:hover{background:#ece6d8;color:#211d17}
-html[data-theme="paper"] .variant-badge{border-radius:3px;background:#fbf0da;border:1px solid rgba(138,95,21,.35);color:#7d5510}
-html[data-theme="paper"] .vcode{border-radius:3px;background:#e9edfb;border:1px solid rgba(47,75,216,.25);color:#2c3c99}
-html[data-theme="paper"] .vcode.flag{background:#fbf0da;border-color:rgba(138,95,21,.3);color:#7d5510}
-html[data-theme="paper"] .markbadge{border-radius:3px;background:transparent;border:1px dashed var(--paper-seal);color:#a13424;font-weight:600}
-html[data-theme="paper"] .addtag{border-radius:3px}
-/* 分页 / 批量条 / 弹窗 / 提示 */
-html[data-theme="paper"] .pgbtn{border-radius:3px;font-weight:600}
-html[data-theme="paper"] .pgbtn:hover:not(:disabled){background:#fffdf8;border-color:rgba(46,38,26,.2);color:#211d17}
-html[data-theme="paper"] .pgbtn.on{background:#2f4bd8;border-color:#243bb4;color:#fff;box-shadow:0 2px 0 #1b2e96}
-html[data-theme="paper"] .pgjump{border-radius:3px}
-html[data-theme="paper"] .batchbar{border-radius:4px;background:#eef1fc;border:1px solid rgba(47,75,216,.3);box-shadow:inset 4px 0 0 #2f4bd8, 2px 2px 0 rgba(47,75,216,.14)}
-html[data-theme="paper"] .dialog{border-radius:6px;border-top:5px double #2f4bd8}
-html[data-theme="paper"] .dlg-head h3{font-family:var(--paper-serif);font-size:18px;letter-spacing:.08em}
-html[data-theme="paper"] .toast{background:#1c2538;border-radius:4px;border:1px solid rgba(255,255,255,.14);color:#f6f0e4;box-shadow:inset 4px 0 0 var(--paper-seal), 0 16px 36px -14px rgba(20,16,10,.6)}
-html[data-theme="paper"] .toast.err{background:#7d231c;border-color:rgba(255,200,190,.35);color:#ffe3dd}
-@media (max-width:1000px){
-  html[data-theme="paper"] .side{width:100%;padding:10px 14px;background-image:linear-gradient(180deg,#1c2538,#161d2d)}
-  html[data-theme="paper"] .topbar::after{display:none}
-}
 
 /* ==========================================================================
-   2. 拿铁 Latte —— 奶油胶囊
+   1. 拿铁 Latte —— 奶油胶囊
    气泡圆角侧栏 / 胶囊导航 / 紫粉渐变激活态 / 软糖卡片 / 马卡龙药丸
    ========================================================================== */
 html[data-theme="latte"]{
@@ -276,7 +150,7 @@ html[data-theme="latte"] .toast.err{background:#c8203f;color:#fff;border-color:#
 }
 
 /* ==========================================================================
-   3. 玄夜 Obsidian —— 暗房放映 / Projection Booth
+   2. 玄夜 Obsidian —— 暗房放映 / Projection Booth
    胶片齿孔边 / 琥珀放映光 / REC 呼吸灯 / 等宽时间码 / 胶片格卡片
    ========================================================================== */
 html[data-theme="obsidian"]{
@@ -422,7 +296,7 @@ html[data-theme="obsidian"] .toast.err{border-left-color:#f06a75;color:#ffd0ca}
 }
 
 /* ==========================================================================
-   4. 极光 Aurora —— 极光夜幕玻璃 / Aurora Glass
+   3. 极光 Aurora —— 极光夜幕玻璃 / Aurora Glass
    流动极光与星点 / 渐变描边玻璃 / 发光按钮 / 霓虹标签
    ========================================================================== */
 @keyframes auroraDrift{from{transform:translate3d(-2%,-1%,0) scale(1.04)}to{transform:translate3d(2%,1.5%,0) scale(1.1)}}
@@ -576,148 +450,9 @@ html[data-theme="aurora"] .toast{
   html[data-theme="aurora"] .topbar::after,html[data-theme="aurora"] .progress i{animation:none}
 }
 
-/* ==========================================================================
-   5. 神奈川 Kanagawa —— 浮世绘版画 / Ukiyo-e Woodblock Print
-   青海波底纹 / 和纸色印刷卡片 / 朱印 Logo 与落款 / 楷体标题 / 朱砂书脊
-   ========================================================================== */
-html[data-theme="kanagawa"]{
-  --kg-wave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='40' viewBox='0 0 80 40' opacity='.3'%3E%3Cdefs%3E%3Cg id='f'%3E%3Cpath d='M-20 0a20 20 0 0 1 40 0z' fill='%23191922' stroke='%2387a3dc' stroke-width='1.1'/%3E%3Cpath d='M-15 0a15 15 0 0 1 30 0' fill='none' stroke='%2387a3dc' stroke-width='1'/%3E%3Cpath d='M-10 0a10 10 0 0 1 20 0' fill='none' stroke='%2387a3dc' stroke-width='1'/%3E%3Cpath d='M-5 0a5 5 0 0 1 10 0' fill='none' stroke='%2387a3dc' stroke-width='1'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23f' transform='translate(20 20)'/%3E%3Cuse href='%23f' transform='translate(60 20)'/%3E%3Cuse href='%23f' transform='translate(0 40)'/%3E%3Cuse href='%23f' transform='translate(40 40)'/%3E%3Cuse href='%23f' transform='translate(80 40)'/%3E%3C/svg%3E");
-}
-/* 底：青海波纹 + 靛蓝夜色 */
-html[data-theme="kanagawa"] body::before{
-  background-color:#1b1b24;
-  background-image:
-    var(--kg-wave),
-    radial-gradient(1000px 520px at 88% -14%, rgba(126,156,216,.18), transparent 62%),
-    radial-gradient(760px 520px at -6% 100%, rgba(195,64,67,.1), transparent 60%),
-    linear-gradient(180deg,#1f1f28,#1c1c25 60%,#1a1a22);
-  background-size:80px 40px, auto, auto, auto;
-  background-position:0 0, 0 0, 0 0, 0 0;
-  background-repeat:repeat, no-repeat, no-repeat, no-repeat;
-}
-/* 侧栏：青海波纹 + 右侧朱砂书脊线 */
-html[data-theme="kanagawa"] .side{
-  width:234px;padding:16px 20px 14px 11px;border-right:2px solid #0c0c12;
-  background-color:#14141c;background-image:var(--kg-wave);background-size:80px 40px;background-position:0 8px;
-  box-shadow:inset -3px 0 0 #C34043;
-}
-/* 朱印 Logo + 楷体品牌名 */
-html[data-theme="kanagawa"] .logo{
-  width:36px;height:36px;border-radius:3px;padding-left:1px;transform:rotate(-3deg);
-  background:#C34043;color:#F4ECD6;
-  box-shadow:inset 0 0 0 1.5px #F4ECD6, inset 0 0 0 3px #C34043, 0 3px 0 #0b0b10;
-}
-html[data-theme="kanagawa"] .brand-name{font-size:23px;letter-spacing:.14em;color:#EEE8CD}
-html[data-theme="kanagawa"] .brand-sub{color:#8d897b;letter-spacing:.16em}
-
-/* 侧栏小标题：朱砂小方点 + 楷体 */
-html[data-theme="kanagawa"] .side-h > span{display:inline-flex;align-items:center;gap:7px;font-family:var(--kanagawa-brush);font-size:12.5px;letter-spacing:.24em;color:#a8a48e}
-html[data-theme="kanagawa"] .side-h > span::before{content:"";width:5px;height:5px;flex:none;background:#C34043}
-/* 导航：激活项是一张贴在墨蓝上的和纸短册 */
-html[data-theme="kanagawa"] .navi{height:35px;border-radius:3px;color:#bcb8a3}
-html[data-theme="kanagawa"] .navi:hover{background:rgba(126,156,216,.14);color:#F0EBD2}
-html[data-theme="kanagawa"] .navi.on{background:#DCD7BA;color:#1f1f28;font-weight:700;box-shadow:3px 3px 0 rgba(6,6,10,.8)}
-html[data-theme="kanagawa"] .navi.on .ni svg{color:#B2363A}
-html[data-theme="kanagawa"] .navi.on b{color:#55524a;font-weight:700}
-html[data-theme="kanagawa"] .root-item{border-radius:3px}
-html[data-theme="kanagawa"] .root-item.on{background:#DCD7BA;color:#1f1f28;box-shadow:2px 2px 0 rgba(6,6,10,.75)}
-html[data-theme="kanagawa"] .root-item.on .ric{color:#B2363A}
-html[data-theme="kanagawa"] .root-item.on .rcount{color:#55524a}
-html[data-theme="kanagawa"] .subdir{border-radius:3px}
-html[data-theme="kanagawa"] .subdir.on{background:rgba(126,156,216,.2);color:#E6E0C4}
-/* 顶栏：底部整条青海波装饰带 */
-html[data-theme="kanagawa"] .topbar{padding:13px 0 22px;background:rgba(20,20,28,.93);border-bottom:none;backdrop-filter:blur(8px)}
-html[data-theme="kanagawa"] .topbar::after{
-  content:"";position:absolute;left:0;right:0;bottom:0;height:12px;pointer-events:none;
-  background-color:#121219;background-image:var(--kg-wave);background-size:48px 24px;background-position:center bottom;
-  border-top:1px solid #2e2e3c;
-}
-/* 控件：方角版画块，主按钮朱砂 + 硬投影 */
-html[data-theme="kanagawa"] .search input{height:38px;border-radius:3px;border:1px solid #3a3a4c;background:#1c1c26;color:#E9E3C8;padding-left:36px}
-html[data-theme="kanagawa"] .search input:focus{border-color:#7E9CD8;background:#17171f;box-shadow:0 0 0 1px #7E9CD8, 0 0 0 4px rgba(126,156,216,.18)}
-html[data-theme="kanagawa"] .search-kbd{border-radius:2px;background:#242433;border-color:#3e3e52;color:#b9b59f}
-html[data-theme="kanagawa"] .btn{height:38px;border-radius:3px;border:1px solid #3a3a4c;background:#22222e;color:#DCD7BA;font-weight:600}
-html[data-theme="kanagawa"] .btn:hover{background:#2b2b3a;border-color:#7E9CD8;color:#fff}
-html[data-theme="kanagawa"] .btn.primary{background:#C34043;border-color:#9e3236;color:#F7F0D8;font-weight:700;box-shadow:3px 3px 0 #0b0b10}
-html[data-theme="kanagawa"] .btn.primary:hover{background:#d04a4d;border-color:#9e3236;color:#fff;box-shadow:4px 4px 0 #0b0b10}
-html[data-theme="kanagawa"] .btn.primary:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #0b0b10}
-html[data-theme="kanagawa"] .btn.on{background:rgba(126,156,216,.2);border-color:rgba(126,156,216,.55);color:#dbe4fa}
-html[data-theme="kanagawa"] .btn.sm{height:30px}
-html[data-theme="kanagawa"] .sel{height:38px;border-radius:3px;border:1px solid #3a3a4c;background-color:#1c1c26;color:#DCD7BA}
-
-/* 筛选面板：墨蓝版木，靛蓝顶线 + 硬投影 + 朱印小方点 */
-html[data-theme="kanagawa"] .facet{width:236px;border-radius:4px;border:1px solid #3b3b4d;border-top:3px solid #7E9CD8;background:linear-gradient(180deg,#252533,#1f1f29);box-shadow:5px 5px 0 rgba(8,8,12,.65)}
-html[data-theme="kanagawa"] .facet-title{font-family:var(--kanagawa-brush);font-size:17px;font-weight:700;letter-spacing:.12em;color:#E9E3C8;display:flex;align-items:center;gap:8px}
-html[data-theme="kanagawa"] .facet-title::before{content:"";width:9px;height:9px;flex:none;background:#C34043;border-radius:1px}
-html[data-theme="kanagawa"] .fgroup{border-top:1px solid #343444}
-html[data-theme="kanagawa"] .fg-title{color:#c9c4ac}
-html[data-theme="kanagawa"] .fg-title:hover{background:rgba(126,156,216,.1);color:#F0EBD2}
-html[data-theme="kanagawa"] .fcheck{border-radius:2px}
-html[data-theme="kanagawa"] .frole-list .fcheck:has(input:checked){background:rgba(195,64,67,.17);color:#f3dccb;font-weight:600}
-html[data-theme="kanagawa"] .frole-search input{border-radius:3px;background:#1b1b25;border-color:#3a3a4c}
-html[data-theme="kanagawa"] .fchip2{border-radius:2px}
-html[data-theme="kanagawa"] .fmore{border-radius:3px;border-style:dashed}
-html[data-theme="kanagawa"] .tagmode{border-radius:3px}
-/* 卡片：贴在墨蓝墙上的和纸版画（米白纸面 + 墨线版框 + 朱印落款） */
-html[data-theme="kanagawa"] .card{
-  background:#E2DCC2;border:1px solid #0c0c12;border-radius:4px;padding:7px 7px 0;
-  box-shadow:4px 4px 0 rgba(5,5,9,.7);
-}
-html[data-theme="kanagawa"] .card:hover{background:#E9E3CA;border-color:#0c0c12;box-shadow:7px 7px 0 rgba(5,5,9,.75)}
-html[data-theme="kanagawa"] .card.picked{background:#EDE7CF;border-color:#C34043;box-shadow:4px 4px 0 rgba(5,5,9,.7), 0 0 0 2px #C34043}
-html[data-theme="kanagawa"] .thumb{background:#2a2a37;border-radius:2px;box-shadow:0 0 0 1px #0f0f16}
-html[data-theme="kanagawa"] .thumb::after{box-shadow:inset 0 0 0 1px rgba(220,215,186,.08)}
-html[data-theme="kanagawa"] .card.picked .selbox{background:#C34043;border-color:#C34043;color:#F7F0D8}
-html[data-theme="kanagawa"] .card .body{position:relative;padding:11px 8px 12px;gap:6px}
-html[data-theme="kanagawa"] .card .body::after{
-  content:"映";position:absolute;right:6px;top:7px;width:19px;height:19px;display:flex;align-items:center;justify-content:center;
-  font-family:var(--kanagawa-brush);font-size:12px;font-weight:700;line-height:1;color:#F4ECD6;background:#C34043;border-radius:2px;
-  box-shadow:inset 0 0 0 1px rgba(244,236,214,.55);transform:rotate(3deg);pointer-events:none;
-}
-html[data-theme="kanagawa"] .song{font-family:var(--kanagawa-brush);font-size:16px;font-weight:700;line-height:1.35;letter-spacing:.03em;color:#1f1f28;padding-right:22px}
-html[data-theme="kanagawa"] .song:hover{color:#B2363A}
-html[data-theme="kanagawa"] .song-orig{color:#6d6a5c}
-html[data-theme="kanagawa"] .meta{color:#4e4c42;font-weight:500}
-html[data-theme="kanagawa"] .role{color:#8e2f33;font-weight:700}
-html[data-theme="kanagawa"] .meta .author{color:#2f4f9e;font-weight:600}
-html[data-theme="kanagawa"] .dotsep{background:#8d8975;opacity:1}
-html[data-theme="kanagawa"] .dur{color:#4e4c42}
-html[data-theme="kanagawa"] .state{color:#645f4f}
-html[data-theme="kanagawa"] .state.watched{color:#276c51;font-weight:600}
-html[data-theme="kanagawa"] .state.watching{color:#9a5512}
-html[data-theme="kanagawa"] .tag{background:#d5ceb0;color:#3c3a31;border:1px solid rgba(31,31,40,.16);border-radius:2px;font-weight:500;padding:2px 7px}
-html[data-theme="kanagawa"] .tag:hover{background:#cbc3a1;color:#1f1f28}
-html[data-theme="kanagawa"] .variant-badge{background:#1f1f28;color:#E6C384;border:1px solid #1f1f28;border-radius:2px;font-weight:600}
-html[data-theme="kanagawa"] .vcode{background:#e9e3cc;color:#2a4a94;border:1px solid rgba(42,74,148,.35);border-radius:2px}
-html[data-theme="kanagawa"] .vcode.flag{background:#1f1f28;color:#E6C384;border-color:#1f1f28}
-html[data-theme="kanagawa"] .markbadge{background:transparent;border:1px dashed #B2363A;color:#9e2a2e;border-radius:2px;font-weight:600}
-html[data-theme="kanagawa"] .addtag{color:#645f4f}
-html[data-theme="kanagawa"] .addtag:hover{color:#8e2f33;border-color:#B2363A;background:rgba(195,64,67,.1)}
-html[data-theme="kanagawa"] .wbar{background:linear-gradient(transparent,rgba(12,12,18,.82) 55%,rgba(12,12,18,.96))}
-html[data-theme="kanagawa"] .progress{background:rgba(244,236,214,.3)}
-html[data-theme="kanagawa"] .progress i{background:#C34043}
-
-/* 骨架 / 分页 / 批量条 / 弹窗 / 提示 */
-html[data-theme="kanagawa"] .skel{background:#E2DCC2;border-color:#0c0c12;border-radius:4px;box-shadow:4px 4px 0 rgba(5,5,9,.7)}
-html[data-theme="kanagawa"] .skel::after{background:linear-gradient(90deg,transparent,rgba(31,31,40,.08),transparent)}
-html[data-theme="kanagawa"] .pgbtn{border-radius:3px;color:#b9b6a2;font-weight:600}
-html[data-theme="kanagawa"] .pgbtn:hover:not(:disabled){background:rgba(126,156,216,.18);color:#fff}
-html[data-theme="kanagawa"] .pgbtn.on{background:#C34043;border-color:#9e3236;color:#F7F0D8;box-shadow:2px 2px 0 #0b0b10}
-html[data-theme="kanagawa"] .pgjump{border-radius:3px}
-html[data-theme="kanagawa"] .batchbar{background:#E2DCC2;border:1px solid #0c0c12;color:#3c3a31;border-radius:3px;box-shadow:3px 3px 0 rgba(5,5,9,.65)}
-html[data-theme="kanagawa"] .batchbar b{color:#1f1f28}
-html[data-theme="kanagawa"] .dialog{border-radius:5px;border:1px solid #3b3b4d;border-top:4px solid #C34043;background:linear-gradient(180deg,#282836,#1d1d27);box-shadow:8px 8px 0 rgba(5,5,9,.7)}
-html[data-theme="kanagawa"] .dlg-head{border-bottom:1px solid #3a3a4c}
-html[data-theme="kanagawa"] .dlg-head h3{font-family:var(--kanagawa-brush);font-size:21px;letter-spacing:.08em;color:#F0E9CE}
-html[data-theme="kanagawa"] .toast{background:#E9E3C8;color:#1f1f28;border:1px solid #0c0c12;border-radius:3px;font-weight:600;box-shadow:4px 4px 0 rgba(5,5,9,.65)}
-html[data-theme="kanagawa"] .toast.err{background:#C34043;color:#fff;border-color:#0c0c12}
-@media (max-width:1000px){
-  html[data-theme="kanagawa"] .side{width:100%;padding:10px 14px;border-right:none;box-shadow:inset 0 -3px 0 #C34043}
-  html[data-theme="kanagawa"] .navi.on{box-shadow:2px 2px 0 rgba(6,6,10,.75)}
-}
 
 /* ==========================================================================
-   6. 暖墨 / 墨夜 Cinnabar —— 朱砂印谱
+   4. 暖墨 / 墨夜 Cinnabar —— 朱砂印谱
    印章 Logo / 宣纸帘纹 / 朱砂书脊细线与页眉短线 / 宋体题签 / 印章式徽章
    ========================================================================== */
 html[data-skin="cinnabar"]{
@@ -815,12 +550,10 @@ html[data-skin="cinnabar"] .toast{border-radius:10px;box-shadow:inset 3px 0 0 va
    吸顶列表栏（条数统计 / 筛选 / 排序 / 每页）：滚动时固定在顶栏下方
    顶栏高度与「顶栏 + 列表栏」高度由 app.js 实测后写入 --topbar-h / --hdr-h
    ========================================================================== */
-html[data-theme="paper"]{--bar-bg:rgba(244,239,230,.92);--bar-line:rgba(46,38,26,.12)}
 html[data-theme="latte"]{--bar-bg:rgba(239,241,245,.82);--bar-line:rgba(76,79,105,.12)}
 html[data-theme="brutal"]{--bar-bg:rgba(255,243,209,.95);--bar-line:#111111}
 html[data-theme="obsidian"]{--bar-bg:rgba(9,9,11,.9);--bar-line:#1d1f25}
 html[data-theme="aurora"]{--bar-bg:rgba(8,11,24,.76);--bar-line:rgba(255,255,255,.07)}
-html[data-theme="kanagawa"]{--bar-bg:rgba(20,20,28,.94);--bar-line:rgba(220,215,186,.1)}
 html[data-theme="warm"]{--bar-bg:rgba(243,240,233,.9);--bar-line:rgba(46,38,26,.1)}
 html[data-theme="ink"]{--bar-bg:rgba(19,18,17,.9);--bar-line:rgba(255,255,255,.08)}
 html[data-theme="brutal"] .listbar.is-stuck{box-shadow:0 2.5px 0 #111111}

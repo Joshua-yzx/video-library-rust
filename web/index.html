@@ -5,24 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f2ede3">
 <title>视频库 · 本地 mpv 播放器</title>
-<link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=ui40">
-<link rel="icon" type="image/x-icon" sizes="any" href="/static/favicon.ico?v=ui40">
-<link rel="apple-touch-icon" href="/static/favicon-180.png?v=ui40">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=ui41">
+<link rel="icon" type="image/x-icon" sizes="any" href="/static/favicon.ico?v=ui41">
+<link rel="apple-touch-icon" href="/static/favicon-180.png?v=ui41">
 <script>
-(function(){try{var ok=['paper','obsidian','aurora','kanagawa','latte','brutal','warm','ink','scifi','warp'];var p=new URLSearchParams(location.search).get('theme');var t=localStorage.getItem('vl-theme');if(ok.indexOf(p)>=0){t=p;localStorage.setItem('vl-theme',t);}if(ok.indexOf(t)<0)t='paper';var d=document.documentElement;d.setAttribute('data-theme',t);if(t==='warm'||t==='ink')d.setAttribute('data-skin','cinnabar');}catch(e){document.documentElement.setAttribute('data-theme','paper');}})();
+(function(){try{var ok=['obsidian','aurora','latte','brutal','warm','ink','scifi','warp','cinema'];var p=new URLSearchParams(location.search).get('theme');var t=localStorage.getItem('vl-theme');if(ok.indexOf(p)>=0){t=p;localStorage.setItem('vl-theme',t);}if(ok.indexOf(t)<0)t='obsidian';var d=document.documentElement;d.setAttribute('data-theme',t);if(t==='warm'||t==='ink')d.setAttribute('data-skin','cinnabar');}catch(e){document.documentElement.setAttribute('data-theme','obsidian');}})();
 </script>
-<link rel="stylesheet" href="/static/style.css?v=ui40">
-<link rel="stylesheet" href="/static/theme-paper.css?v=ui40">
-<link rel="stylesheet" href="/static/theme-aurora.css?v=ui40">
-<link rel="stylesheet" href="/static/theme-kanagawa.css?v=ui40">
-<link rel="stylesheet" href="/static/theme-latte.css?v=ui40">
-<link rel="stylesheet" href="/static/theme-brutal.css?v=ui40">
-<link rel="stylesheet" href="/static/theme-warmink.css?v=ui40">
-<link rel="stylesheet" href="/static/theme-signatures.css?v=ui40">
-<link rel="stylesheet" href="/static/mobile.css?v=ui40">
-<link rel="stylesheet" href="/static/desktop.css?v=ui40">
-<link rel="stylesheet" href="/static/theme-scifi.css?v=ui40">
-<link rel="stylesheet" href="/static/theme-warp.css?v=ui40">
+<link rel="stylesheet" href="/static/style.css?v=ui41">
+<link rel="stylesheet" href="/static/theme-aurora.css?v=ui41">
+<link rel="stylesheet" href="/static/theme-latte.css?v=ui41">
+<link rel="stylesheet" href="/static/theme-brutal.css?v=ui41">
+<link rel="stylesheet" href="/static/theme-warmink.css?v=ui41">
+<link rel="stylesheet" href="/static/theme-signatures.css?v=ui41">
+<link rel="stylesheet" href="/static/mobile.css?v=ui41">
+<link rel="stylesheet" href="/static/desktop.css?v=ui41">
+<link rel="stylesheet" href="/static/theme-scifi.css?v=ui41">
+<link rel="stylesheet" href="/static/theme-warp.css?v=ui41">
+<link rel="stylesheet" href="/static/theme-cinema.css?v=ui41">
 </head>
 <body>
 <div class="app" id="app">
@@ -74,19 +73,18 @@
       </div>
       <div class="theme-row">
         <span class="theme-label">主题</span>
-        <span class="theme-cur" id="themeCur">米纸</span>
+        <span class="theme-cur" id="themeCur">玄夜</span>
       </div>
       <div class="theme-grid" id="themeGrid" role="group" aria-label="界面主题">
-        <button class="thm" type="button" data-theme-set="paper" title="米纸：暖米纸底 · 靛蓝墨色 · 深墨书脊"><span class="td"><i></i><i></i><i></i></span><span class="tn">米纸</span></button>
         <button class="thm" type="button" data-theme-set="latte" title="拿铁：Catppuccin Latte 柔和粉彩 · 淡紫侧栏 · 白葡粉强调"><span class="td"><i></i><i></i><i></i></span><span class="tn">拿铁</span></button>
         <button class="thm" type="button" data-theme-set="brutal" title="粗野：新粗野主义 · 奶油点阵底 · 黑描边硬投影"><span class="td"><i></i><i></i><i></i></span><span class="tn">粗野</span></button>
         <button class="thm" type="button" data-theme-set="obsidian" title="玄夜：深色媒体工作台（原主题）"><span class="td"><i></i><i></i><i></i></span><span class="tn">玄夜</span></button>
         <button class="thm" type="button" data-theme-set="aurora" title="极光：极光渐变玻璃拟态 · 紫青霓虹强调"><span class="td"><i></i><i></i><i></i></span><span class="tn">极光</span></button>
-        <button class="thm" type="button" data-theme-set="kanagawa" title="神奈川：神奈川冲浪里墨蓝 · 和纸米白 · 朱印"><span class="td"><i></i><i></i><i></i></span><span class="tn">神奈川</span></button>
         <button class="thm" type="button" data-theme-set="warm" title="暖墨：暖米纸底 · 朱砂橙强调 · 6/10/14 圆角"><span class="td"><i></i><i></i><i></i></span><span class="tn">暖墨</span></button>
         <button class="thm" type="button" data-theme-set="ink" title="墨夜：暖炭底 · 朱砂橙强调 · 6/10/14 圆角"><span class="td"><i></i><i></i><i></i></span><span class="tn">墨夜</span></button>
         <button class="thm" type="button" data-theme-set="scifi" title="星舰：深空全息 HUD · 全息视频墙 · 青紫霓虹"><span class="td"><i></i><i></i><i></i></span><span class="tn">星舰</span></button>
         <button class="thm" type="button" data-theme-set="warp" title="跃迁：无侧栏全宽指挥舱 · 顶部导航 Tab · 抽屉导航 · 5 列影院墙"><span class="td"><i></i><i></i><i></i></span><span class="tn">跃迁</span></button>
+        <button class="thm" type="button" data-theme-set="cinema" title="放映厅：全银幕 Hero 聚焦 + 横向胶片长廊 + 灯箱导航条"><span class="td"><i></i><i></i><i></i></span><span class="tn">放映厅</span></button>
       </div>
       <div class="foot-row foot-links">
         <button id="openHealth" title="库体检">库体检</button>
@@ -408,6 +406,6 @@
 <div class="jobdock" id="jobDock" hidden></div>
 
 <div class="toast" id="toast"></div>
-<script src="/static/app.js?v=ui40"></script>
+<script src="/static/app.js?v=ui41"></script>
 </body>
 </html>

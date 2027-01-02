@@ -3446,18 +3446,17 @@
   });
   window.addEventListener('hashchange', () => { /* popstate 已处理；手动改 hash 时兜底 */ });
 
-  /* ================= 主题切换（米纸 / 拿铁 / 粗野 / 玄夜 / 极光 / 神奈川 / 暖墨 / 墨夜） ================= */
+  /* ================= 主题切换（玄夜 / 极光 / 拿铁 / 粗野 / 暖墨 / 墨夜 / 星舰 / 跃迁） ================= */
   const THEMES = {
-    paper:    { name: '米纸',   color: '#f2ede3' },
     latte:    { name: '拿铁',   color: '#eff1f5' },
     brutal:   { name: '粗野',   color: '#fff3d1' },
     obsidian: { name: '玄夜',   color: '#09090b' },
     aurora:   { name: '极光',   color: '#070912' },
-    kanagawa: { name: '神奈川', color: '#13131a' },
     warm:     { name: '暖墨',   color: '#F3F0E9' },
     ink:      { name: '墨夜',   color: '#131211' },
     scifi:    { name: '星舰',   color: '#03060f' },
-    warp:     { name: '跃迁',   color: '#060314' }
+    warp:     { name: '跃迁',   color: '#060314' },
+    cinema:   { name: '放映厅', color: '#0c0806' }
   };
 
   /* ---- 跃迁主题专属：顶部全宽指挥舱（品牌 + 主筛选 Tab 条 + 时钟），并配合 CSS 把侧栏变成抽屉 ---- */
@@ -3572,8 +3571,280 @@
       clearInterval(scifiClockTimer); scifiClockTimer = null;
     }
   }
+  /* ================= 放映厅主题（cinema）：全宽银幕 Hero + 横向胶片长廊 + 顶部 Lightbox 导航条 ================= */
+  let cinemaClockTimer = null;
+  let cinemaPrevFilters = null;
+  let cinemaScrollTimer = null;
+  function isCinemaTheme() { return document.documentElement.getAttribute('data-theme') === 'cinema'; }
+
+  // 把某张卡片的标题/元信息/标签/缩略图/收藏态同步到银幕 Hero
+  function cinemaHeroUpdate(card, hero, grid) {
+    if (!card || !hero || !card.isConnected) return;
+    hero._card = card;
+    hero.classList.remove('is-empty');
+    const cards = grid ? Array.prototype.slice.call(grid.querySelectorAll('.card')) : [];
+    const idx = cards.indexOf(card), total = cards.length;
+    const titleEl = card.querySelector('.song');
+    hero.querySelector('#chTitle').textContent = titleEl ? titleEl.textContent : '';
+    const origEl = card.querySelector('.song-orig');
+    const origBox = hero.querySelector('#chOrig');
+    origBox.textContent = origEl ? origEl.textContent : '';
+    origBox.style.display = origEl ? '' : 'none';
+    const metaEl = card.querySelector('.meta');
+    hero.querySelector('#chMeta').innerHTML = metaEl ? metaEl.innerHTML : '';
+    const chips = [];
+    card.querySelectorAll('.tags > *').forEach(n => {
+      if (n.classList.contains('addtag')) return;
+      const txt = ((n.dataset && n.dataset.tag) || n.textContent || '').replace(/[×＋+]/g, '').trim();
+      if (!txt) return;
+      let cls = 'ch-vc';
+      if (n.classList.contains('tag')) cls = 'ch-tag';
+      else if (n.classList.contains('flag')) cls = 'ch-flag';
+      else if (n.classList.contains('variant-badge')) cls = 'ch-vb';
+      else if (n.classList.contains('markbadge')) cls = 'ch-mark';
+      chips.push('<span class="ch-chip ' + cls + '">' + esc(txt) + '</span>');
+    });
+    hero.querySelector('#chTags').innerHTML = chips.join('');
+    const img = card.querySelector('.thumb img');
+    const src = img ? (img.getAttribute('src') || '') : '';
+    const bd = hero.querySelector('#chBackdrop');
+    if (src) {
+      bd.style.backgroundImage = 'url("' + src + '")';
+      hero.classList.remove('no-bg');
+    } else {
+      bd.style.backgroundImage = '';
+      hero.classList.add('no-bg');
+    }
+    hero.querySelector('#chIdx').textContent = idx >= 0 ? ('第 ' + (idx + 1) + ' 部 · 共 ' + total + ' 部') : ('共 ' + total + ' 部');
+    hero.querySelector('#chNo').textContent = idx >= 0 ? String(idx + 1).padStart(2, '0') : '--';
+    hero.querySelector('#chTot').textContent = '/ ' + String(total).padStart(2, '0');
+    const fb = card.querySelector('.wbar [data-act="fav"], .mact [data-act="fav"]');
+    const on = !!(fb && fb.classList.contains('on'));
+    const favBtn = hero.querySelector('#chFav');
+    favBtn.classList.toggle('on', on);
+    favBtn.textContent = on ? '★' : '☆';
+    favBtn.title = on ? '取消收藏' : '收藏';
+    favBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    if (hero._hl && hero._hl !== card) hero._hl.classList.remove('cn-focus');
+    hero._hl = card; card.classList.add('cn-focus');
+  }
+
+  function setupCinemaDecor() {
+    if ($('#cinemaMarquee')) return;
+    const main = $('.main'), content = $('.content'), grid = $('#grid');
+    if (!main || !content || !grid) return;
+
+    /* 1) 顶部 Lightbox 导航条（品牌 + 主筛选文字导航 + ON AIR / 时钟） */
+    const bar = document.createElement('div');
+    bar.className = 'cinema-marquee'; bar.id = 'cinemaMarquee';
+    bar.innerHTML =
+      '<div class="cm-brand"><span class="cm-reel" aria-hidden="true"></span>' +
+        '<span class="cm-name">视频库<em>放映厅</em></span></div>' +
+      '<nav class="cm-nav" id="cmNav" role="tablist" aria-label="快捷筛选"></nav>' +
+      '<div class="cm-right"><span class="cm-onair"><i></i>ON AIR</span><b class="cm-clock" id="cmClock">--:--</b></div>';
+    main.insertBefore(bar, main.firstChild);
+    const tabs = bar.querySelector('#cmNav');
+    $$('#nav [data-preset]').forEach(orig => {
+      const ni = orig.querySelector('.ni');
+      const label = ni ? ni.textContent.trim() : '全部视频';
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'cm-tab'; b.dataset.preset = orig.dataset.preset || '';
+      b.innerHTML = '<span class="cm-t">' + esc(label) + '</span><b>0</b>';
+      b.addEventListener('click', () => {
+        const o = document.querySelector('#nav [data-preset="' + (orig.dataset.preset || '') + '"]');
+        if (o) o.click();
+      });
+      tabs.appendChild(b);
+    });
+    const syncTabs = () => {
+      $$('#nav [data-preset]').forEach(orig => {
+        const t = tabs.querySelector('.cm-tab[data-preset="' + (orig.dataset.preset || '') + '"]'); if (!t) return;
+        const on = orig.classList.contains('on');
+        t.classList.toggle('on', on);
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+        const b = orig.querySelector('b'), tb = t.querySelector('b');
+        if (b && tb) tb.textContent = b.textContent;
+      });
+    };
+    const moTabs = new MutationObserver(syncTabs);
+    $$('#nav [data-preset]').forEach(o => moTabs.observe(o, { attributes: true, attributeFilter: ['class'], subtree: true, childList: true, characterData: true }));
+    bar._sync = syncTabs;
+    syncTabs();
+
+    /* 2) 全宽银幕 Hero + 胶片长廊控件 */
+    const hero = document.createElement('section');
+    hero.className = 'cinema-hero'; hero.id = 'cinemaHero';
+    hero.innerHTML =
+      '<div class="ch-backdrop" id="chBackdrop" aria-hidden="true"></div>' +
+      '<div class="ch-fade" aria-hidden="true"></div>' +
+      '<div class="ch-body">' +
+        '<div class="ch-kicker"><span class="ch-live"><i></i>NOW SHOWING</span><span class="ch-idx" id="chIdx">—</span></div>' +
+        '<h2 class="ch-title" id="chTitle">—</h2>' +
+        '<div class="ch-orig" id="chOrig"></div>' +
+        '<div class="ch-meta" id="chMeta"></div>' +
+        '<div class="ch-tags" id="chTags"></div>' +
+        '<div class="ch-actions">' +
+          '<button type="button" class="ch-btn gold" id="chPlay"><span aria-hidden="true">▶</span>立即放映</button>' +
+          '<button type="button" class="ch-btn" id="chDetail">详情</button>' +
+          '<button type="button" class="ch-btn" id="chReveal">打开文件夹</button>' +
+          '<button type="button" class="ch-btn icon" id="chFav" title="收藏" aria-label="收藏">☆</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="ch-slate" aria-hidden="true"><b id="chNo">--</b><span id="chTot">/ 00</span><i class="ch-sprocket"></i></div>';
+    content.insertBefore(hero, grid);
+
+    const prevBtn = document.createElement('button');
+    prevBtn.type = 'button'; prevBtn.className = 'cinema-arrow prev'; prevBtn.id = 'cmPrev'; prevBtn.setAttribute('aria-label', '向左浏览'); prevBtn.textContent = '‹';
+    const nextBtn = document.createElement('button');
+    nextBtn.type = 'button'; nextBtn.className = 'cinema-arrow next'; nextBtn.id = 'cmNext'; nextBtn.setAttribute('aria-label', '向右浏览'); nextBtn.textContent = '›';
+    content.appendChild(prevBtn); content.appendChild(nextBtn);
+    const stepStrip = dir => {
+      const card = grid.querySelector('.card');
+      const w = card ? card.getBoundingClientRect().width + 18 : 340;
+      grid.scrollBy({ left: dir * w * 2.4, behavior: 'smooth' });
+    };
+    prevBtn.addEventListener('click', () => stepStrip(-1));
+    nextBtn.addEventListener('click', () => stepStrip(1));
+
+    const actIn = (card, act) => {
+      const b = card.querySelector('.wbar [data-act="' + act + '"], .mact [data-act="' + act + '"]');
+      if (b) b.click();
+    };
+    $('#chPlay').addEventListener('click', () => { const c = hero._card; if (c && c.isConnected) actIn(c, 'play'); });
+    $('#chDetail').addEventListener('click', () => { const c = hero._card; if (c && c.isConnected) actIn(c, 'detail'); });
+    $('#chReveal').addEventListener('click', () => { const c = hero._card; if (c && c.isConnected) actIn(c, 'reveal'); });
+    $('#chFav').addEventListener('click', () => {
+      const c = hero._card;
+      if (c && c.isConnected) {
+        actIn(c, 'fav');
+        setTimeout(() => { if (hero._card && hero._card.isConnected) cinemaHeroUpdate(hero._card, hero, grid); }, 160);
+      }
+    });
+
+    grid.addEventListener('mouseover', e => {
+      if (!isCinemaTheme()) return;
+      const c = e.target.closest('.card');
+      if (c && c !== hero._card) cinemaHeroUpdate(c, hero, grid);
+    });
+    grid.addEventListener('focusin', e => {
+      if (!isCinemaTheme()) return;
+      const c = e.target.closest('.card');
+      if (c && c !== hero._card) cinemaHeroUpdate(c, hero, grid);
+    });
+    grid.addEventListener('click', e => {
+      const c = e.target.closest('.card');
+      if (c) setTimeout(() => { if (isCinemaTheme() && hero._card === c && c.isConnected) cinemaHeroUpdate(c, hero, grid); }, 180);
+    });
+    // 横向滚轮 → 胶片横向移动；到底后再交还页面滚动
+    grid.addEventListener('wheel', e => {
+      if (!isCinemaTheme() || e.ctrlKey || e.shiftKey) return;
+      if (grid.scrollWidth <= grid.clientWidth + 4) return;
+      const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      if (!d) return;
+      const max = grid.scrollWidth - grid.clientWidth;
+      const right = d > 0;
+      if ((right && grid.scrollLeft >= max - 1) || (!right && grid.scrollLeft <= 1)) return;
+      e.preventDefault();
+      grid.scrollLeft += d;
+    }, { passive: false });
+
+    const syncArrows = () => {
+      const max = grid.scrollWidth - grid.clientWidth;
+      const empty = !grid.querySelector('.card');
+      prevBtn.classList.toggle('off', empty || grid.scrollLeft <= 2);
+      nextBtn.classList.toggle('off', empty || grid.scrollLeft >= max - 2);
+      prevBtn.style.display = nextBtn.style.display = empty ? 'none' : '';
+    };
+    const placeArrows = () => {
+      const gr = grid.getBoundingClientRect(), cr = content.getBoundingClientRect();
+      if (!gr.height) return;
+      const y = Math.max(0, gr.top - cr.top + Math.min(96, gr.height * 0.3));
+      prevBtn.style.top = nextBtn.style.top = Math.round(y) + 'px';
+    };
+    const refreshArrows = () => { syncArrows(); placeArrows(); };
+
+    grid.addEventListener('scroll', () => {
+      if (!isCinemaTheme()) return;
+      syncArrows();
+      clearTimeout(cinemaScrollTimer);
+      cinemaScrollTimer = setTimeout(() => {
+        const cards = grid.querySelectorAll('.card'); if (!cards.length) return;
+        const r = grid.getBoundingClientRect();
+        const cx = r.left + Math.min(r.width * 0.4, 380);
+        let best = null, bd = Infinity;
+        cards.forEach(c => {
+          const cr = c.getBoundingClientRect();
+          const d = Math.abs(cr.left + cr.width / 2 - cx);
+          if (d < bd) { bd = d; best = c; }
+        });
+        if (best && best !== hero._card) cinemaHeroUpdate(best, hero, grid);
+      }, 150);
+    }, { passive: true });
+
+    let refillT = 0;
+    new MutationObserver(() => {
+      if (!isCinemaTheme()) return;
+      clearTimeout(refillT);
+      refillT = setTimeout(() => {
+        const first = grid.querySelector('.card');
+        if (!first) { hero.classList.add('is-empty'); refreshArrows(); return; }
+        const cur = hero._card;
+        cinemaHeroUpdate((cur && cur.isConnected) ? cur : first, hero, grid);
+        refreshArrows();
+      }, 70);
+    }).observe(grid, { childList: true });
+    requestAnimationFrame(refreshArrows);
+
+    /* 3) 筛选抽屉遮罩（桌面端：筛选面板当右侧抽屉用） */
+    const mask = document.createElement('div');
+    mask.className = 'cn-facet-mask'; mask.id = 'cnFacetMask';
+    mask.innerHTML = '<button type="button" class="cn-facet-x" id="cnFacetX" title="关闭筛选" aria-label="关闭筛选">✕ 关闭筛选</button>';
+    const app = $('#app');
+    (app || document.body).appendChild(mask);
+    mask.addEventListener('click', () => { if (S.filtersOpen) { S.filtersOpen = false; syncControls(); } });
+
+    window.addEventListener('resize', () => { if (isCinemaTheme()) refreshArrows(); });
+    bar._refresh = refreshArrows;
+  }
+
+  function updateCinemaClock() {
+    const el = $('#cmClock'); if (!el) return;
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    el.textContent = p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function applyCinemaDecor(on) {
+    const app = $('#app');
+    if (on) {
+      setupCinemaDecor();
+      const bar = $('#cinemaMarquee');
+      if (bar) { if (bar._sync) bar._sync(); if (bar._refresh) bar._refresh(); }
+      updateCinemaClock();
+      if (!cinemaClockTimer) cinemaClockTimer = setInterval(updateCinemaClock, 20000);
+      // 进入放映厅：默认收起筛选抽屉，把银幕与胶片长廊完整让出来（记住原状态，切走时还原）
+      if (cinemaPrevFilters === null) cinemaPrevFilters = !!S.filtersOpen;
+      if (S.filtersOpen) { S.filtersOpen = false; syncControls(); }
+      if (app && app.classList.contains('mnav-open')) app.classList.remove('mnav-open');
+      const grid = $('#grid'), hero = $('#cinemaHero');
+      if (grid && hero) {
+        const cards = grid.querySelectorAll('.card');
+        if (cards.length) cinemaHeroUpdate(hero._card && hero._card.isConnected ? hero._card : cards[0], hero, grid);
+        else hero.classList.add('is-empty');
+      }
+    } else {
+      if (cinemaClockTimer) { clearInterval(cinemaClockTimer); cinemaClockTimer = null; }
+      if (app && app.classList.contains('mnav-open')) app.classList.remove('mnav-open');
+      if (cinemaPrevFilters !== null) {
+        const want = cinemaPrevFilters; cinemaPrevFilters = null;
+        if (S.filtersOpen !== want) { S.filtersOpen = want; syncControls(); }
+      }
+      const hero = $('#cinemaHero');
+      if (hero && hero._hl) { hero._hl.classList.remove('cn-focus'); hero._hl = null; }
+    }
+  }
+
   function applyTheme(t, persist) {
-    if (!THEMES[t]) t = 'paper';
+    if (!THEMES[t]) t = 'obsidian';
     document.documentElement.setAttribute('data-theme', t);
     if (t === 'warm' || t === 'ink') document.documentElement.setAttribute('data-skin', 'cinnabar');
     else document.documentElement.removeAttribute('data-skin');
@@ -3589,6 +3860,7 @@
     });
     applyScifiDecor(t === 'scifi');
     applyWarpDecor(t === 'warp');
+    applyCinemaDecor(t === 'cinema');
     requestAnimationFrame(syncHeaderMetrics);
   }
   $$('[data-theme-set]').forEach(b => b.addEventListener('click', () => applyTheme(b.dataset.themeSet, true)));
