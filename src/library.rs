@@ -1214,9 +1214,22 @@ impl Library {
             return Err("文件不存在，可能已被移动或删除".into());
         }
         let dir = path_dir(path);
-        let _ = std::process::Command::new("explorer.exe")
-            .arg(format!("/select,\"{}\"", path))
-            .spawn();
+        // explorer.exe 只按原始命令行解析参数：`/select,"<路径>"` 必须原样传给 explorer。
+        // 不能用 Command::arg()——Rust 会按 CRT 规则把带引号的整串参数再包一层引号、并把内部
+        // 引号转义成 \"，explorer 收到的是 `"/select,\"G:\..."`，解析失败后什么窗口都不开
+        // （旧代码还把 spawn 错误吞掉，接口照样返回 ok，前端 toast 显示成功）。
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            let win_path = path.replace('/', "\\");
+            let mut cmd = std::process::Command::new("explorer.exe");
+            cmd.raw_arg(format!("/select,\"{}\"", win_path));
+            cmd.spawn().map_err(|e| format!("无法启动资源管理器：{}", e))?;
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = dir;
+        }
         Ok(dir)
     }
 
