@@ -1,3 +1,8 @@
+// 发布构建使用 Windows GUI 子系统：双击 exe 不会弹出黑色终端窗口（与常见桌面应用一致）。
+// 调试构建（cargo run / cargo test）仍为控制台子系统，方便看日志。
+// 从已有终端/批处理启动时，main 会尝试 AttachConsole 挂回父控制台，日志与 Ctrl+C 照常可用。
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
 mod backup;
 mod extras;
 mod handlers;
@@ -122,14 +127,67 @@ fn resolve_base_dir() -> PathBuf {
     cwd
 }
 
+/// GUI 子系统进程默认没有控制台；若由 cmd / bat 等已有终端启动，挂回父控制台，
+/// 这样终端里仍能看到启动日志与按 Ctrl+C 停止。双击启动时没有父控制台，调用静默失败，不弹任何窗口。
+#[cfg(windows)]
+fn attach_parent_console() {
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn AttachConsole(dwProcessId: u32) -> i32;
+    }
+    const ATTACH_PARENT_PROCESS: u32 = 0xFFFF_FFFF;
+    unsafe {
+        AttachConsole(ATTACH_PARENT_PROCESS);
+    }
+}
+
+#[cfg(not(windows))]
+fn attach_parent_console() {}
+
+/// 致命错误 / panic 同时写到 stderr 与 `data/_startup_err.log`：
+/// GUI 子系统下没有终端可看，出问题时可以到日志里查原因。
+fn append_error_log(base: &std::path::Path, line: &str) {
+    use std::io::Write;
+    eprintln!("{}", line);
+    let dir = base.join("data");
+    let _ = fs::create_dir_all(&dir);
+    if let Ok(mut f) = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(dir.join("_startup_err.log"))
+    {
+        let ts = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        let _ = writeln!(f, "[{}] {}", ts, line);
+    }
+}
+
 #[tokio::main]
 async fn main() {
+    attach_parent_console();
     let cli = parse_cli();
     let base_dir = resolve_base_dir();
+
+    // panic 时也会落到 data/_startup_err.log，方便排查无终端场景下的崩溃
+    {
+        let hook_base = base_dir.clone();
+        let default_hook = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            let loc = info
+                .location()
+                .map(|l| format!("{}:{}:{}", l.file(), l.line(), l.column()))
+                .unwrap_or_default();
+            append_error_log(&hook_base, &format!("panic at {}: {}", loc, info));
+            default_hook(info);
+        }));
+    }
+
     let lib = match Library::new(base_dir.clone()) {
         Ok(l) => l,
         Err(e) => {
-            eprintln!("初始化失败: {}", e);
+            append_error_log(&base_dir, &format!("初始化失败: {}", e));
             std::process::exit(1);
         }
     };
@@ -153,15 +211,20 @@ async fn main() {
     } else {
         SocketAddr::from(([127, 0, 0, 1], cli.port))
     };
+    let local_url = format!("http://127.0.0.1:{}/", cli.port);
     let listener = match tokio::net::TcpListener::bind(addr).await {
         Ok(l) => l,
         Err(e) => {
-            eprintln!("监听 {} 失败: {}", addr, e);
+            // 端口已被占用 = 已有实例在跑：直接打开现有页面后安静退出（双击第二次不会再报错）
+            if e.kind() == std::io::ErrorKind::AddrInUse && !cli.no_browser {
+                open_browser(&local_url);
+                return;
+            }
+            append_error_log(&base_dir, &format!("监听 {} 失败: {}", addr, e));
             std::process::exit(1);
         }
     };
 
-    let local_url = format!("http://127.0.0.1:{}/", cli.port);
     if cli.lan {
         println!("LAN mode enabled. Local: {}", local_url);
         for u in lan_urls(cli.port, &lan_token) {
@@ -190,7 +253,7 @@ async fn main() {
 
     let router = handlers::router(app);
     if let Err(e) = axum::serve(listener, router.into_make_service_with_connect_info::<SocketAddr>()).await {
-        eprintln!("服务退出: {}", e);
+        append_error_log(&base_dir, &format!("服务退出: {}", e));
         std::process::exit(1);
     }
 }
