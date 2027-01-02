@@ -3455,8 +3455,60 @@
     aurora:   { name: '极光',   color: '#070912' },
     kanagawa: { name: '神奈川', color: '#13131a' },
     warm:     { name: '暖墨',   color: '#F3F0E9' },
-    ink:      { name: '墨夜',   color: '#131211' }
+    ink:      { name: '墨夜',   color: '#131211' },
+    scifi:    { name: '星舰',   color: '#03060f' }
   };
+
+  /* ---- 星舰主题专属：顶部全息 HUD 读数条（只在 data-theme="scifi" 时显示，其余主题完全隐藏） ---- */
+  let scifiClockTimer = null;
+  function setupScifiDecor() {
+    if ($('#scifiHero')) return;
+    const main = $('.main'); if (!main) return;
+    const hero = document.createElement('div');
+    hero.className = 'scifi-hero'; hero.id = 'scifiHero';
+    hero.innerHTML =
+      '<div class="sh-emblem" aria-hidden="true"><i></i><i></i><i></i></div>' +
+      '<div class="sh-title-wrap"><div class="sh-title">VIDEO DECK <span>//</span> 全息媒体舱</div>' +
+      '<div class="sh-sub">HOLO ARCHIVE TERMINAL · LOCAL LIBRARY</div></div>' +
+      '<div class="sh-readouts">' +
+        '<div class="sh-cell"><span class="sh-k">检索结果</span><b class="sh-v" id="shCount">—</b></div>' +
+        '<div class="sh-cell"><span class="sh-k">链路状态</span><b class="sh-v ok" id="shStatus">ONLINE</b></div>' +
+        '<div class="sh-cell"><span class="sh-k">舰内时间</span><b class="sh-v mono" id="shClock">--:--:--</b></div>' +
+      '</div>';
+    main.insertBefore(hero, main.firstChild);
+    const syncCount = () => {
+      const c = $('#countText'), n = $('#shCount'); if (!c || !n) return;
+      const raw = (c.textContent || '').replace(/\s+/g, ' ').trim();
+      const m = raw.match(/共\s*[\d,]+\s*部/);
+      n.textContent = m ? m[0] : (raw || '—');
+    };
+    const syncStatus = () => {
+      const st = $('#scanText'), n = $('#shStatus'); if (!st || !n) return;
+      const txt = (st.textContent || '').trim();
+      if (txt) { n.textContent = txt; n.className = 'sh-v warn'; }
+      else { n.textContent = 'ONLINE'; n.className = 'sh-v ok'; }
+    };
+    const mo = new MutationObserver(() => { syncCount(); syncStatus(); });
+    const ct = $('#countText'), stx = $('#scanText');
+    if (ct) mo.observe(ct, { childList: true, characterData: true, subtree: true });
+    if (stx) mo.observe(stx, { childList: true, characterData: true, subtree: true });
+    hero._sync = () => { syncCount(); syncStatus(); };
+  }
+  function updateScifiClock() {
+    const el = $('#shClock'); if (!el) return;
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    el.textContent = p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+  }
+  function applyScifiDecor(on) {
+    if (on) {
+      setupScifiDecor();
+      const h = $('#scifiHero'); if (h && h._sync) h._sync();
+      updateScifiClock();
+      if (!scifiClockTimer) scifiClockTimer = setInterval(updateScifiClock, 1000);
+    } else if (scifiClockTimer) {
+      clearInterval(scifiClockTimer); scifiClockTimer = null;
+    }
+  }
   function applyTheme(t, persist) {
     if (!THEMES[t]) t = 'paper';
     document.documentElement.setAttribute('data-theme', t);
@@ -3472,6 +3524,7 @@
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
+    applyScifiDecor(t === 'scifi');
     requestAnimationFrame(syncHeaderMetrics);
   }
   $$('[data-theme-set]').forEach(b => b.addEventListener('click', () => applyTheme(b.dataset.themeSet, true)));
