@@ -65,7 +65,8 @@ html[data-theme="carousel"] .content{perspective:1500px;perspective-origin:50% 4
 html[data-theme="carousel"] #grid{
   display:block !important;flex:1 1 auto;min-height:270px;position:relative;overflow:visible !important;
   padding:0;margin:0;background:none;border:0;box-shadow:none;
-  transform-style:preserve-3d;
+  /* 不能用 transform-style:preserve-3d：在 preserve-3d 上下文里，位于 z<0 的卡片（两侧封面）会被父级 #grid 的平面遮挡，
+     导致 Chromium 命中测试落到 #grid 本体，点击侧边封面完全没反应。去掉后各卡片仍共用 .content 的 perspective 呈现 3D 景深，视觉一致且可点击。 */
   transform:rotateX(var(--crx, 0deg)) rotateY(var(--cry, 0deg));
   transition:transform .45s ease-out;
 }
@@ -173,6 +174,7 @@ html[data-theme="carousel"] .car-arrow:hover{background:rgba(177,140,255,.34);bo
 html[data-theme="carousel"] .car-arrow.prev{left:2px}
 html[data-theme="carousel"] .car-arrow.next{right:2px}
 
+html[data-theme="carousel"] .content:has(.car-info.is-empty) .car-arrow{display:none}
 html[data-theme="carousel"] .pager{padding-top:2px}
 
 /* ---------- 窄屏 ---------- */

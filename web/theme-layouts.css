@@ -15,6 +15,13 @@ html.layout-theme{overflow:hidden}
 html.layout-theme, html.layout-theme body{height:100%}
 html.layout-theme body{overflow:hidden;background:var(--bg);color:var(--text);background-attachment:fixed}
 html.layout-theme .app{height:100vh;min-height:0}
+/* 关键：.app 绝不能建立 stacking context（各主题里的 .app{z-index:1} 会形成）。
+   否则抽屉 .side(z:172) 与右侧筛选面板(z:180) 被困在 z-index:1 的上下文里，
+   而 body 直接子级的 #msheetMask(z:150) 在根上下文盖在抽屉之上 →
+   侧栏抽屉打开后所有条目都被遮罩挡住、点不动（点击只会落进遮罩把抽屉关掉）。
+   主题背景层的 body::after 用负 z-index 垫到内容后面即可，无需抬升 .app。 */
+html.layout-theme .app{position:relative;z-index:auto !important}
+html.layout-theme body::after{z-index:-1 !important}
 html.layout-theme ::-webkit-scrollbar{width:8px;height:8px}
 html.layout-theme ::-webkit-scrollbar-thumb{background:var(--line-3);border-radius:99px}
 html.layout-theme ::-webkit-scrollbar-track{background:transparent}
@@ -136,7 +143,8 @@ html.layout-theme .app.filters-open .lay-facet-mask{
 }
 .lay-facet-x{display:none}
 html.layout-theme .app.filters-open .lay-facet-x{
-  display:inline-flex;align-items:center;gap:6px;position:absolute;left:20px;top:18px;height:36px;padding:0 14px;
+  /* 关闭按钮贴在右侧筛选抽屉的外沿（原先 fixed 在屏幕左上角，和抽屉分居两端，容易找不到） */
+  display:inline-flex;align-items:center;gap:6px;position:fixed;left:auto;right:calc(min(348px,94vw) + 12px);top:18px;height:36px;padding:0 14px;
   border-radius:10px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);
   font-family:inherit;font-size:12.5px;font-weight:600;letter-spacing:.03em;cursor:pointer;
   box-shadow:0 14px 30px -14px rgba(0,0,0,.8);transition:.15s;
@@ -254,4 +262,31 @@ html.layout-theme .dlg-head{border-bottom:1px solid var(--line)}
   html.layout-theme .content{margin:8px 12px 0}
   html.layout-theme .btn{padding:0 10px}
   html.layout-theme .search{max-width:none}
+}
+
+/* ---------- 批量模式：自定义视图里的选中态 ----------
+   五套布局主题用自绘卡片显示视频，真实的 .card 在隐藏的 #grid 里（选中逻辑共用 S.selected）。
+   批量模式下点击任何卡片/行都是“勾选”，这里给对应元素加 .is-sel 显示选中标记。 */
+html.layout-theme .lw-card.is-sel,
+html.layout-theme .lbt.is-sel{outline:2px solid var(--accent, #fff);outline-offset:-2px}
+html.layout-theme .lw-card.is-sel::after,
+html.layout-theme .lbt.is-sel::after{
+  content:"\2713";position:absolute;z-index:12;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:36px;height:36px;border-radius:50%;display:grid;place-items:center;
+  background:var(--accent, #fff);color:var(--accent-ink, #fff);
+  font-family:inherit;font-size:17px;font-weight:800;line-height:1;
+  box-shadow:0 8px 24px -6px rgba(0,0,0,.65);
+}
+html.layout-theme .lm-row.is-sel,
+html.layout-theme .lm-q.is-sel,
+html.layout-theme .sp-row.is-sel{
+  background:var(--accent-soft, rgba(255,255,255,.12)) !important;
+  box-shadow:inset 0 0 0 1.5px var(--accent, #fff) !important;
+}
+html.layout-theme .lm-row.is-sel::before,
+html.layout-theme .lm-q.is-sel::before,
+html.layout-theme .sp-row.is-sel::before{
+  content:"\2713";flex:0 0 16px;width:16px;height:16px;border-radius:50%;
+  display:inline-grid;place-items:center;margin-right:4px;
+  background:var(--accent, #fff);color:var(--accent-ink, #fff);font-size:10px;font-weight:800;line-height:1;
 }

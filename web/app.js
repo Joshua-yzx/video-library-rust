@@ -1363,7 +1363,9 @@
     const ae = document.activeElement;
     const focusAct = (ae && ae !== el && el.contains(ae) && ae.dataset && ae.dataset.act) ? ae.dataset.act : '';
     const selected = S.selected.has(it.id);
-    el.className = 'card' + (selected ? ' picked' : '') + (S.batch ? ' batchmode' : '');
+    // 保留装饰主题加在卡片上的类（carousel 的 car-on、cinema 的 cn-focus 等），别把激活/聚焦态冲掉
+    const extraCls = [...el.classList].filter(c => c !== 'card' && c !== 'picked' && c !== 'batchmode' && c !== 'batchmode-skip');
+    el.className = ['card', selected ? 'picked' : '', S.batch ? 'batchmode' : '', ...extraCls].filter(Boolean).join(' ');
     el.dataset.id = it.id;
     const thumb = el.querySelector('.thumb');
     const wantThumb = !!it.has_thumb;
@@ -1672,7 +1674,7 @@
   function renderBatchBar() {
     const bar = $('#batchBar');
     const n = S.selected.size;
-    if (!S.batch && !n) { bar.hidden = true; bar.innerHTML = ''; return; }
+    if (!S.batch && !n) { bar.hidden = true; bar.innerHTML = ''; if (typeof laySyncSelection === 'function') laySyncSelection(); return; }
     bar.hidden = false;
     const onPage = S.items.filter(i => S.selected.has(i.id)).length;
     const other = n - onPage;
@@ -1696,6 +1698,7 @@
         <button class="btn sm" id="bbClear">清空选择</button>`;
     }
     bar.innerHTML = h;
+    if (typeof laySyncSelection === 'function') laySyncSelection();
   }
 
   /* 全选当前筛选 / 搜索结果（跨页）：数据来自 /api/ids，和播放队列用的是同一套筛选口径 */
@@ -3865,6 +3868,18 @@
     if (b) { b.click(); return true; }
     return false;
   }
+  // 批量模式下把 S.selected 的选中态同步到各布局主题的自绘卡片/行（真实 .card 在隐藏的 #grid 里）
+  function laySyncSelection() {
+    if (!document.documentElement.classList.contains('layout-theme')) return;
+    const sel = S.selected || new Set();
+    $$('.lw-card').forEach(c => c.classList.toggle('is-sel', sel.has(c.dataset.id)));
+    $$('.lbt').forEach(c => c.classList.toggle('is-sel', sel.has(c.dataset.id)));
+    const items = S.items || [];
+    $$('.lm-row, .lm-q, .sp-row').forEach(r => {
+      const it = items[+r.dataset.i];
+      r.classList.toggle('is-sel', !!(it && sel.has(it.id)));
+    });
+  }
   function layTitleOf(it) { return it.title_zh || it.title || it.name || '未命名'; }
   function laySubOf(it) { return (it.title_zh && it.title) ? it.title : (it.name || ''); }
   function layDurOf(it) { return it.duration > 0 ? fmtDur(it.duration) : '--:--'; }
@@ -4216,6 +4231,7 @@
       const half = list.map(lwTile).join('');
       return '<div class="lwall-col' + (ci % 2 ? ' rev' : '') + '"><div class="lwall-track" style="--spd:' + speeds[ci % speeds.length] + 's">' + half + half + '</div></div>';
     }).join('');
+    laySyncSelection();
   }
   function lwSyncItem(id) {
     const it = findItem(id); if (!it) return;
@@ -4341,6 +4357,7 @@
       lbenTileHTML('wide', at(4)) +
       lbenTileHTML('sm', at(5)) +
       lbenTileHTML('med', at(6));
+    laySyncSelection();
   }
   function applyBentoDecor(on) {
     if (on) { setupBentoDecor(); layEnterTheme('bento', '磁贴拼贴墙'); syncPresetChips($('#lbenChips')); lbenRebuild(); }
@@ -4438,7 +4455,11 @@
       const actBtn = e.target.closest('[data-mact]');
       if (actBtn) { lmAct(actBtn.dataset.mact); return; }
       const row = e.target.closest('.lm-row[data-i], .lm-q[data-i]');
-      if (row) lmPick(+row.dataset.i, true);
+      if (row) {
+        const i = +row.dataset.i;
+        if (S.batch) { const it = (S.items || [])[i]; if (it) layAct(it.id, 'play'); return; } // 批量模式：点行 = 勾选
+        lmPick(i, true);
+      }
     });
     wrap.addEventListener('mouseover', e => {
       if (S.batch) return;
@@ -4500,6 +4521,7 @@
     lmSyncStats(); lmSyncTabs();
     lmFillScreen(true);
     lmFillQueue();
+    laySyncSelection();
     const on = list && list.querySelector('.lm-row.on');
     layScrollRow(list, on);
   }
@@ -4596,7 +4618,11 @@
       if (actBtn) { spAct(actBtn.dataset.spact); return; }
       if (e.target.closest('#spScreen') || e.target.closest('#spPlayBtn')) { spAct('play'); return; }
       const row = e.target.closest('.sp-row[data-i]');
-      if (row) spPick(+row.dataset.i, true);
+      if (row) {
+        const i = +row.dataset.i;
+        if (S.batch) { const it = (S.items || [])[i]; if (it) layAct(it.id, 'play'); return; } // 批量模式：点行 = 勾选
+        spPick(i, true);
+      }
     });
     observePreset(() => { if (layIs('split')) syncPresetChips($('#spChips')); });
     observeGridRebuild(() => { if (layIs('split')) lsplRebuild(); });
@@ -4622,6 +4648,7 @@
     }
     const cnt = $('#spCount'); if (cnt) cnt.textContent = '共 ' + Number(S.total || items.length).toLocaleString('en-US') + ' 部 · 第 ' + (S.page || 1) + ' / ' + (S.pages || 1) + ' 页 · 点击切换预览';
     spFillPreview();
+    laySyncSelection();
     const on = list && list.querySelector('.sp-row.on');
     layScrollRow(list, on);
   }
