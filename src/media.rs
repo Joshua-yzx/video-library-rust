@@ -52,14 +52,15 @@ impl Library {
         if self.ffprobe.is_empty() {
             return vec![];
         }
-        let out = std::process::Command::new(&self.ffprobe)
-            .args([
-                "-v", "error", "-select_streams", "s",
-                "-show_entries", "stream=index,codec_name:stream_tags=language,title:stream_disposition=default,forced",
-                "-of", "json", video_path,
-            ])
-            .stderr(Stdio::null())
-            .output();
+        let mut cmd = std::process::Command::new(&self.ffprobe);
+        cmd.args([
+            "-v", "error", "-select_streams", "s",
+            "-show_entries", "stream=index,codec_name:stream_tags=language,title:stream_disposition=default,forced",
+            "-of", "json", video_path,
+        ])
+        .stderr(Stdio::null());
+        hide_console(&mut cmd);
+        let out = cmd.output();
         let Ok(out) = out else { return vec![] };
         let Ok(doc) = serde_json::from_slice::<serde_json::Value>(&out.stdout) else { return vec![] };
         let mut tracks = Vec::new();
@@ -98,6 +99,7 @@ impl Library {
         }
         cmd.args(["-f", "webvtt", "-"]);
         cmd.stdin(Stdio::null()).stderr(Stdio::null());
+        hide_console(&mut cmd);
         let out = cmd.output().map_err(|_| "subtitle conversion failed".to_string())?;
         if !out.status.success() || out.stdout.is_empty() {
             return Err("subtitle conversion failed".into());

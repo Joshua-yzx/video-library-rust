@@ -534,17 +534,18 @@ impl Library {
             if attempt > 0 {
                 std::thread::sleep(std::time::Duration::from_millis(300));
             }
-            let out = std::process::Command::new(&self.ffprobe)
-                .args([
-                    "-v",
-                    "error",
-                    "-print_format",
-                    "json",
-                    "-show_format",
-                    "-show_streams",
-                    path,
-                ])
-                .output();
+            let mut cmd = std::process::Command::new(&self.ffprobe);
+            cmd.args([
+                "-v",
+                "error",
+                "-print_format",
+                "json",
+                "-show_format",
+                "-show_streams",
+                path,
+            ]);
+            hide_console(&mut cmd);
+            let out = cmd.output();
             let Ok(out) = out else { continue };
             if !out.status.success() {
                 continue;
@@ -648,15 +649,16 @@ impl Library {
                 break;
             }
             let t_str = format!("{:.2}", t.min(dur * 0.9).max(0.0));
-            let out = std::process::Command::new(&self.ffmpeg)
-                .args([
-                    "-y", "-hide_banner", "-loglevel", "error", "-ss", &t_str, "-i", &v.path,
-                    "-frames:v", "1", "-vf", "scale=320:-2", "-q:v", "4", "-f", "image2",
-                ])
-                .arg(&tmp)
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .status();
+            let mut cmd = std::process::Command::new(&self.ffmpeg);
+            cmd.args([
+                "-y", "-hide_banner", "-loglevel", "error", "-ss", &t_str, "-i", &v.path,
+                "-frames:v", "1", "-vf", "scale=320:-2", "-q:v", "4", "-f", "image2",
+            ])
+            .arg(&tmp)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+            hide_console(&mut cmd);
+            let out = cmd.status();
             if let Ok(st) = out {
                 if st.success() && tmp.metadata().map(|m| m.len() > 1000).unwrap_or(false) {
                     ok = true;
@@ -666,12 +668,13 @@ impl Library {
         }
         if !ok && !self.mpv.is_empty() {
             let t_str = format!("{:.2}", (dur * 0.25).min(dur * 0.9).max(0.0));
-            let out = std::process::Command::new(&self.mpv)
-                .args(["--no-config", "--really-quiet", "--frames=1", "--vo=image", &format!("--start={}", t_str), &format!("--o={}", tmp.to_string_lossy()), "--vf=scale=320:-2"])
+            let mut cmd = std::process::Command::new(&self.mpv);
+            cmd.args(["--no-config", "--really-quiet", "--frames=1", "--vo=image", &format!("--start={}", t_str), &format!("--o={}", tmp.to_string_lossy()), "--vf=scale=320:-2"])
                 .arg(&v.path)
                 .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .status();
+                .stderr(Stdio::null());
+            hide_console(&mut cmd);
+            let out = cmd.status();
             if let Ok(st) = out {
                 if st.success() && tmp.metadata().map(|m| m.len() > 1000).unwrap_or(false) {
                     ok = true;
@@ -832,13 +835,13 @@ impl Library {
             args.push(a.into());
         }
         args.push(dst.to_string_lossy().to_string());
-        let mut child = match tokio::process::Command::new(&self.ffmpeg)
-            .args(&args)
+        let mut cmd = tokio::process::Command::new(&self.ffmpeg);
+        cmd.args(&args)
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
-            .stdin(Stdio::null())
-            .spawn()
-        {
+            .stdin(Stdio::null());
+        hide_console_tokio(&mut cmd);
+        let mut child = match cmd.spawn() {
             Ok(c) => c,
             Err(_) => return false,
         };
@@ -953,13 +956,13 @@ impl Library {
             args.push(a.into());
         }
         args.push(tmp.to_string_lossy().to_string());
-        let mut child = match tokio::process::Command::new(&self.ffmpeg)
-            .args(&args)
+        let mut cmd = tokio::process::Command::new(&self.ffmpeg);
+        cmd.args(&args)
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
-            .stdin(Stdio::null())
-            .spawn()
-        {
+            .stdin(Stdio::null());
+        hide_console_tokio(&mut cmd);
+        let mut child = match cmd.spawn() {
             Ok(c) => c,
             Err(_) => {
                 cleanup(self);
@@ -1271,9 +1274,11 @@ pub fn recycle_path(path: &str) -> Result<(), String> {
     #[cfg(windows)]
     {
         let script = r#"$ErrorActionPreference='Stop'; Add-Type -AssemblyName Microsoft.VisualBasic; $p=[Environment]::GetEnvironmentVariable('VL_RECYCLE_PATH'); [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($p,'OnlyErrorDialogs','SendToRecycleBin')"#;
-        let out = std::process::Command::new("powershell")
-            .args(["-NoProfile", "-NonInteractive", "-Command", script])
-            .env("VL_RECYCLE_PATH", path)
+        let mut cmd = std::process::Command::new("powershell");
+        cmd.args(["-NoProfile", "-NonInteractive", "-Command", script])
+            .env("VL_RECYCLE_PATH", path);
+        hide_console(&mut cmd);
+        let out = cmd
             .output()
             .map_err(|e| format!("无法移入回收站：{}", e))?;
         if out.status.success() {
@@ -1293,11 +1298,12 @@ pub fn recycle_path(path: &str) -> Result<(), String> {
 pub fn kill_process_tree(pid: u32) {
     #[cfg(windows)]
     {
-        let _ = std::process::Command::new("taskkill")
-            .args(["/T", "/F", "/PID", &pid.to_string()])
+        let mut cmd = std::process::Command::new("taskkill");
+        cmd.args(["/T", "/F", "/PID", &pid.to_string()])
             .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status();
+            .stderr(Stdio::null());
+        hide_console(&mut cmd);
+        let _ = cmd.status();
     }
     #[cfg(not(windows))]
     {

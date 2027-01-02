@@ -515,3 +515,33 @@ pub fn sanitize_file_component(s: &str) -> String {
     let bad: &[char] = &['\\', '/', ':', '*', '?', '"', '<', '>', '|'];
     s.chars().filter(|c| !bad.contains(c) && !c.is_control()).collect()
 }
+
+// ---------- 子进程控制台窗口控制 ----------
+// 发布 exe 是 Windows GUI 子系统（没有自己的控制台）：每启动一个控制台子进程（ffprobe / ffmpeg /
+// taskkill / 回收站脚本等），系统都会为它新分配一个一闪而过的黑色控制台窗口，看起来像窗口乱闪。
+// 统一用 CREATE_NO_WINDOW 启动这类后台子进程，彻底消除窗口闪烁。
+
+/// 给 std::process::Command 加上“不创建控制台窗口”标志（Windows；其他平台空操作）。
+pub fn hide_console(cmd: &mut std::process::Command) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = cmd;
+    }
+}
+
+/// 给 tokio::process::Command 加上“不创建控制台窗口”标志（Windows；其他平台空操作）。
+pub fn hide_console_tokio(cmd: &mut tokio::process::Command) {
+    #[cfg(windows)]
+    {
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = cmd;
+    }
+}
