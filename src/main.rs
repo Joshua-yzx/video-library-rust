@@ -243,9 +243,12 @@ async fn main() {
         }
     };
 
+    let mut lan_share_url: Option<String> = None;
     if cli.lan {
         println!("LAN mode enabled. Local: {}", local_url);
-        for u in lan_urls(cli.port, &lan_token) {
+        let urls = lan_urls(cli.port, &lan_token);
+        lan_share_url = urls.first().cloned();
+        for u in urls {
             println!("LAN URL: {}", u);
         }
         if !cli.lan_write {
@@ -269,10 +272,10 @@ async fn main() {
         });
     }
 
-    // 任务栏托盘图标（Windows）：左键打开页面，右键菜单「退出视频库」
+    // 任务栏托盘图标（Windows）：左键打开页面；右键菜单含状态、复制访问地址、备份、重扫、数据目录、退出
     #[cfg(windows)]
     if !cli.no_tray {
-        tray::start(cli.port);
+        tray::start(cli.port, lib.clone(), lan_share_url);
     }
 
     let router = handlers::router(app);

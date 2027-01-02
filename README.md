@@ -23,7 +23,10 @@ video-library-rust.exe --lan --lan-write
 
 发布 exe 是 Windows GUI 子系统（`main.rs` 里 `windows_subsystem = "windows"` 仅对 release 生效）：**双击运行不弹黑色终端窗口**，只自动打开浏览器页面；端口已被占用（已有实例在运行）时直接打开现有页面后退出，不会报错弹窗。从 cmd / 批处理启动时会 `AttachConsole` 挂回父控制台，终端里照常看到启动日志、可按 Ctrl+C 停止；没有终端可看时，致命错误与 panic 追加到 `data/_startup_err.log`。调试用 `cargo run`（debug 构建）仍为控制台子系统，日志直接打印。
 
-退出服务：① 任务栏通知区（托盘）的应用图标——左键单击打开视频库页面，右键菜单「打开视频库 / 退出视频库」（资源管理器重启后图标自动恢复；`--no-tray` 可关闭托盘图标）；② 网页侧栏底部「退出」按钮（确认后调用本机专属接口 `POST /api/shutdown`，非本机 403）。两者都走 axum 优雅关闭，并结束仍在运行的代理转码/封装 ffmpeg。也可以直接结束进程（任务管理器或 `taskkill /F /IM 视频库-Rust.exe`）。
+托盘图标（任务栏通知区，资源管理器重启后自动恢复；`--no-tray` 可关闭）：左键单击 / 双击打开视频库页面；右键菜单依次为
+状态行（`已收录 N 部 · 端口 8770`，扫描时显示`正在扫描…`）、**打开视频库**（默认项）、**复制本机访问地址**（`--lan` 模式下变为`复制局域网访问链接`，带访问令牌）、**立即备份数据**（后台生成 `data/backups/library-*.json.gz` 快照，完成后气泡提示）、**重新扫描全部目录**、**打开数据目录**、**退出视频库**。复制链接 / 备份 / 重扫的结果都会用托盘气泡反馈。
+
+退出服务：① 托盘右键菜单「退出视频库」；② 网页侧栏底部「退出」按钮（确认后调用本机专属接口 `POST /api/shutdown`，非本机 403）。两者都走 axum 优雅关闭，并结束仍在运行的代理转码/封装 ffmpeg。也可以直接结束进程（任务管理器或 `taskkill /F /IM 视频库-Rust.exe`）。
 
 环境变量：`PORT`（默认 8770）、`MPV_EXE`、`FFPROBE_EXE`、`FFMPEG_EXE`。
 `web/` 通过 `include_dir!` 编译期嵌入可执行文件；`role_map.json` / `title_zh.json` / `title_zh_words.json` 同样内嵌。
