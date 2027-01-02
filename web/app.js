@@ -4204,6 +4204,22 @@
     carSelId = S.items[carIdx].id;
     carRender();
   }
+  // 离开环形放映台时必须清掉 carRender 写在卡片/网格上的内联样式（transform / opacity / z-index /
+  // pointer-events / --cg）以及 car-on 类。否则切回经典主题后，这些卡片还带着 3D 位移与低透明度，
+  // 在普通网格里散落、叠在顶栏与筛选面板上，页面看起来像"错乱"。
+  function carCleanup() {
+    const grid = $('#grid'); if (!grid) return;
+    grid.style.removeProperty('--cry'); grid.style.removeProperty('--crx');
+    Array.from(grid.children).forEach(el => {
+      if (!el.classList || !el.classList.contains('card')) return;
+      el.style.transform = '';
+      el.style.opacity = '';
+      el.style.zIndex = '';
+      el.style.pointerEvents = '';
+      el.style.removeProperty('--cg');
+      el.classList.remove('car-on');
+    });
+  }
   function applyCarouselDecor(on) {
     if (on) {
       setupCarouselDecor();
@@ -4211,7 +4227,7 @@
       const g = $('#grid');
       if (g) { g.style.setProperty('--cry', '0deg'); g.style.setProperty('--crx', '0deg'); }
       carRebuild();
-    } else layLeaveTheme('carousel');
+    } else { carCleanup(); layLeaveTheme('carousel'); }
   }
 
   /* ============================ 竖幕海报流（wall） ============================ */
