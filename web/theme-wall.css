@@ -130,7 +130,21 @@ html[data-theme="wall"] .lw-act.on:hover{background:#ffd27d;color:#241203}
 html[data-theme="wall"] .lw-act.done{color:#7de8b8;border-color:rgba(125,232,184,.45)}
 html[data-theme="wall"] .lw-act.done:hover{background:#7de8b8;color:#06251a}
 
-html[data-theme="wall"] .pager{padding-top:4px}
+/* ---------- 翻面导航（碎石暖橙调，见 theme-layouts.css .lay-pg-*） ---------- */
+html[data-theme="wall"] .pager.lay-pager{padding:8px 0 10px}
+html[data-theme="wall"] .pager.lay-pager .lay-pg-arrow{background:rgba(28,18,16,.86);border-color:rgba(255,214,190,.22);border-radius:999px}
+html[data-theme="wall"] .pager.lay-pager .lay-pg-arrow.next{border-color:rgba(255,122,89,.6);color:#ffe3d3;background:linear-gradient(180deg, rgba(255,122,89,.24), rgba(255,122,89,.12))}
+html[data-theme="wall"] .pager.lay-pager .lay-pg-arrow.next:hover:not(:disabled){background:linear-gradient(180deg, rgba(255,152,120,.4), rgba(255,122,89,.24));box-shadow:0 16px 34px -14px rgba(255,122,89,.55), 0 0 26px -12px rgba(255,122,89,.8)}
+html[data-theme="wall"] .pager.lay-pager .lay-pg-arrow.prev:hover:not(:disabled){border-color:rgba(255,214,190,.5);background:rgba(255,255,255,.08);box-shadow:none}
+
+/* 翻面入场：翻页时整面墙分列错落上浮，像换了一面墙；普通重绘（收藏/打卡）不播放 */
+html[data-theme="wall"] .lwall.is-flip .lwall-col{animation:lwWallIn .55s cubic-bezier(.2,.8,.2,1) both}
+html[data-theme="wall"] .lwall.is-flip .lwall-col:nth-child(2){animation-delay:.05s}
+html[data-theme="wall"] .lwall.is-flip .lwall-col:nth-child(3){animation-delay:.1s}
+html[data-theme="wall"] .lwall.is-flip .lwall-col:nth-child(4){animation-delay:.15s}
+html[data-theme="wall"] .lwall.is-flip .lwall-col:nth-child(5){animation-delay:.2s}
+html[data-theme="wall"] .lwall.is-flip .lwall-col:nth-child(6){animation-delay:.25s}
+@keyframes lwWallIn{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
 
 /* ---------- 窄屏 ---------- */
 @media (max-width:1000px){
@@ -155,6 +169,7 @@ html[data-theme="wall"] .pager{padding-top:4px}
 
 @media (prefers-reduced-motion: reduce){
   html[data-theme="wall"] .lwall-track{animation:none}
+  html[data-theme="wall"] .lwall.is-flip .lwall-col{animation:none}
 }
 
 /* 主题选择器色块 */

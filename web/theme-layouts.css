@@ -119,6 +119,33 @@ html.layout-theme .pager{flex:none;margin:0;padding:6px 0 6px;justify-content:ce
 html.layout-theme .pgbtn{min-width:28px;height:28px;padding:0 8px;border-radius:8px;color:var(--muted);font-size:12px;font-family:var(--mono,"Consolas",monospace)}
 html.layout-theme .pgbtn:hover:not(:disabled){background:var(--surface-2);color:#fff}
 html.layout-theme .pgbtn.on{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-text);font-weight:700}
+
+/* ---------- 墙面类主题专属翻页（wall 竖幕海报流 / bento 磁贴拼贴墙） ----------
+   这两套都是"整屏一面墙"，1 2 3 … 233 + 跳至输入 的经典页码条太像表格分页。
+   改为贴合墙面的「翻面导航」：‹ 上一面 / 第 01 / 233 面 + 进度线 + 共 N 部 / 下一面 ›，
+   配合滚轮、← → 翻页与整墙入场动画（动画见 theme-wall.css / theme-bento.css）。 */
+html.layout-theme .pager.lay-pager{display:flex;align-items:center;justify-content:center;gap:16px;padding:8px 0 10px;margin-top:2px}
+html.layout-theme .pager.lay-pager:empty{display:none}
+.lay-pg-arrow{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;height:40px;padding:0 18px;flex:none;
+  border-radius:999px;border:1px solid var(--line-2, rgba(255,255,255,.2));background:var(--surface-2, rgba(40,40,48,.86));
+  color:var(--text);font-family:inherit;font-size:12.5px;font-weight:700;letter-spacing:.03em;cursor:pointer;white-space:nowrap;
+  box-shadow:0 12px 28px -16px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.06);transition:.16s;
+}
+.lay-pg-arrow i{font-style:normal;font-size:19px;line-height:1;margin-top:-2px;opacity:.75}
+.lay-pg-arrow:hover:not(:disabled){border-color:var(--accent-line, var(--accent));background:var(--accent-soft, rgba(255,255,255,.1));color:#fff;transform:translateY(-1px);box-shadow:0 16px 32px -16px rgba(0,0,0,.95), 0 0 26px -12px var(--accent, #fff)}
+.lay-pg-arrow:active:not(:disabled){transform:translateY(0)}
+.lay-pg-arrow:focus-visible{outline:2px solid var(--accent, #fff);outline-offset:2px}
+.lay-pg-arrow:disabled{opacity:.34;cursor:default}
+.lay-pg-pos{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:170px}
+.lay-pg-n{display:flex;align-items:baseline;gap:5px;font-family:var(--mono,"Consolas",monospace);line-height:1;color:var(--text)}
+.lay-pg-n b{font-size:21px;font-weight:800;letter-spacing:.02em;color:var(--accent-text, var(--accent, #fff));font-family:var(--serif, Georgia, serif);font-style:italic}
+.lay-pg-n em{font-style:normal;font-size:11.5px;color:var(--muted)}
+.lay-pg-n .lay-pg-word{font-family:inherit;font-size:12px;font-weight:600;color:var(--text-2);margin-left:1px}
+.lay-pg-bar{width:100%;height:4px;border-radius:99px;background:var(--surface-3, rgba(255,255,255,.12));overflow:hidden}
+.lay-pg-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg, var(--accent, #fff), var(--accent-h, var(--accent, #fff)));transition:width .35s ease}
+.lay-pg-total{font-size:10.5px;color:var(--muted);letter-spacing:.03em;white-space:nowrap;font-family:var(--mono,"Consolas",monospace)}
+.lay-pg-total .lay-pg-hint{opacity:.8}
 html.layout-theme .empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;color:var(--muted);font-size:13px;line-height:2;text-align:center}
 html.layout-theme .empty .big{font-size:36px;opacity:.35;margin-bottom:8px;color:var(--accent-text)}
 html.layout-theme .empty b{color:var(--text-2)}
@@ -262,6 +289,12 @@ html.layout-theme .dlg-head{border-bottom:1px solid var(--line)}
   html.layout-theme .content{margin:8px 12px 0}
   html.layout-theme .btn{padding:0 10px}
   html.layout-theme .search{max-width:none}
+  html.layout-theme .pager.lay-pager{gap:8px;padding:6px 0 8px}
+  .lay-pg-arrow{height:34px;padding:0 12px;font-size:11.5px;gap:4px}
+  .lay-pg-arrow i{font-size:16px}
+  .lay-pg-pos{min-width:118px;gap:4px}
+  .lay-pg-n b{font-size:17px}
+  .lay-pg-total .lay-pg-hint{display:none}
 }
 
 /* ---------- 批量模式：自定义视图里的选中态 ----------

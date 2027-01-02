@@ -1888,10 +1888,34 @@
   window.addEventListener('resize', () => { if (S.tp.open) closeTagPop(); });
 
   /* ================= 分页 ================= */
+  let layPageFlipAt = 0; // 最近一次翻页时刻：墙面主题据此在重绘时播放入场动画
+  // 墙面类主题（竖幕海报流 wall / 磁贴拼贴墙 bento）不用经典页码条：
+  // 这两套都是整屏铺满的"墙面"，一排 1 2 3 … 233 + 跳至输入框 太像表格列表了。
+  // 换成贴合主题的「翻面导航」：‹ 上一面 / 第 N / M 面 + 进度线 / 下一面 ›，
+  // 并支持鼠标滚轮与键盘 ← → 翻页（见 bindWallPagerNav）。
   function renderPager() {
     const el = $('#pager');
+    const th = document.documentElement.getAttribute('data-theme');
+    const themed = th === 'wall' || th === 'bento';
+    el.classList.toggle('lay-pager', themed);
     if (!S.total) { el.innerHTML = ''; return; }
-    const total = S.total, pages = S.pages, page = S.page;
+    const total = S.total, pages = Math.max(1, S.pages || 1), page = S.page;
+    if (themed) {
+      const word = th === 'wall' ? '面' : '组';
+      const pct = pages > 1 ? ((page - 1) / (pages - 1)) * 100 : 100;
+      const prevDis = page <= 1 ? ' disabled' : '';
+      const nextDis = page >= pages ? ' disabled' : '';
+      const hint = pages > 1 ? `滚轮 / ← → 翻${word}` : '';
+      el.innerHTML =
+        `<button type="button" class="lay-pg-arrow prev" data-pg="${page - 1}"${prevDis} title="上一${word}" aria-label="上一${word}"><i>‹</i><span>上一${word}</span></button>` +
+        `<div class="lay-pg-pos">` +
+          `<div class="lay-pg-n"><b>${String(page).padStart(2, '0')}</b><em>/ ${pages}</em><span class="lay-pg-word">${word}</span></div>` +
+          `<div class="lay-pg-bar"><i style="width:${pct.toFixed(1)}%"></i></div>` +
+          `<div class="lay-pg-total">共 ${Number(total).toLocaleString('en-US')} 部${hint ? ' · <span class="lay-pg-hint">' + hint + '</span>' : ''}</div>` +
+        `</div>` +
+        `<button type="button" class="lay-pg-arrow next" data-pg="${page + 1}"${nextDis} title="下一${word}" aria-label="下一${word}"><span>下一${word}</span><i>›</i></button>`;
+      return;
+    }
     if (pages <= 1) { el.innerHTML = `<span class="pgtotal" style="margin:0">共 ${total} 部</span>`; return; }
     function pgBtn(n, label, cls, dis) {
       return `<button class="pgbtn ${cls || ''}" data-pg="${n}" ${dis ? 'disabled' : ''}>${label}</button>`;
@@ -1953,6 +1977,7 @@
     n = Math.max(1, Math.min(S.pages, parseInt(n, 10) || 1));
     if (n === S.page) return;
     S.page = n;
+    layPageFlipAt = Date.now(); // 墙面主题（wall / bento）据此在重绘时播放"翻面"入场动画
     syncHash(true);
     loadVideos(true, true);
     scrollGridTop();
@@ -4174,7 +4199,7 @@
   }
 
   /* ============================ 竖幕海报流（wall） ============================ */
-  let wallReady = false, wallColsN = 0;
+  let wallReady = false, wallColsN = 0, wallFlipTimer = 0;
   function wallColsFor(w) { return w < 620 ? 3 : (w < 1080 ? 4 : 5); }
   function lwTile(it) {
     const fav = !!it.favorite, watched = it.status === 'watched';
@@ -4194,9 +4219,40 @@
         '</div></div>' +
       '</article></div>';
   }
+  // 墙面主题（wall / bento）的翻页手势：滚轮 / 键盘 ← → 切上/下一页，和底部「上一面 / 下一面」按钮等价。
+  // 与 carousel 的滚轮+方向键机制一致；仅在这两个主题生效，弹窗/筛选抽屉/侧栏抽屉打开或输入框聚焦时不拦截。
+  let wallPagerNavBound = false;
+  function bindWallPagerNav() {
+    if (wallPagerNavBound) return; wallPagerNavBound = true;
+    const canFlip = () => {
+      if (!(layIs('wall') || layIs('bento'))) return false;
+      if ($$('.modal.show').length || S.filtersOpen || S.tp.open) return false;
+      const app = $('#app'); if (app && app.classList.contains('mnav-open')) return false;
+      const ae = document.activeElement;
+      if (ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) return false;
+      return true;
+    };
+    let wt = 0;
+    window.addEventListener('wheel', e => {
+      if (!canFlip() || window.innerWidth <= 1000) return; // 窄屏页面可上下滚动，不劫持滚轮
+      const now = Date.now(); if (now - wt < 420) return;
+      const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      if (!d || Math.abs(d) < 4) return;
+      wt = now; e.preventDefault();
+      gotoPage(S.page + (d > 0 ? 1 : -1));
+    }, { passive: false });
+    window.addEventListener('keydown', e => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!canFlip()) return;
+      e.preventDefault(); e.stopPropagation();
+      gotoPage(S.page + (e.key === 'ArrowRight' ? 1 : -1));
+    }, true);
+  }
   function setupWallDecor() {
     if (wallReady) return; wallReady = true;
     const content = $('.content'), grid = $('#grid'); if (!content || !grid) return;
+    bindWallPagerNav();
     const wall = document.createElement('div');
     wall.className = 'lwall'; wall.id = 'lwall';
     wall.innerHTML = '<div class="lwall-cols" id="lwallCols"></div>';
@@ -4231,6 +4287,11 @@
       const half = list.map(lwTile).join('');
       return '<div class="lwall-col' + (ci % 2 ? ' rev' : '') + '"><div class="lwall-track" style="--spd:' + speeds[ci % speeds.length] + 's">' + half + half + '</div></div>';
     }).join('');
+    // 翻页时整面墙做一次"翻面"入场（错落上浮），普通重绘（收藏/打卡同步等）不播
+    if (wall && Date.now() - layPageFlipAt < 2500) {
+      wall.classList.remove('is-flip'); void wall.offsetWidth; wall.classList.add('is-flip');
+      clearTimeout(wallFlipTimer); wallFlipTimer = setTimeout(() => wall.classList.remove('is-flip'), 1000);
+    }
     laySyncSelection();
   }
   function lwSyncItem(id) {
@@ -4252,7 +4313,7 @@
   }
 
   /* ============================ 磁贴拼贴墙（bento） ============================ */
-  let bentoReady = false, bentoShift = 0;
+  let bentoReady = false, bentoShift = 0, bentoFlipTimer = 0;
   function lbenTileHTML(kind, it, extra) {
     const h = layHue(it.id);
     const open = '<article class="lbt lt-' + kind + '" data-id="' + esc(it.id) + '" style="--h:' + h + ';--cg:hsl(' + h + ' 85% 60%)" tabindex="0">';
@@ -4298,6 +4359,7 @@
   function setupBentoDecor() {
     if (bentoReady) return; bentoReady = true;
     const content = $('.content'), grid = $('#grid'); if (!content || !grid) return;
+    bindWallPagerNav();
     const wrap = document.createElement('div');
     wrap.className = 'lben'; wrap.id = 'lben';
     wrap.innerHTML =
@@ -4357,6 +4419,11 @@
       lbenTileHTML('wide', at(4)) +
       lbenTileHTML('sm', at(5)) +
       lbenTileHTML('med', at(6));
+    // 翻页时整墙拼贴做一次错落入场（和「换一批」的洗牌区分开）；普通重绘不播
+    if (Date.now() - layPageFlipAt < 2500) {
+      gridEl.classList.remove('pagein'); void gridEl.offsetWidth; gridEl.classList.add('pagein');
+      clearTimeout(bentoFlipTimer); bentoFlipTimer = setTimeout(() => gridEl.classList.remove('pagein'), 1200);
+    }
     laySyncSelection();
   }
   function applyBentoDecor(on) {
@@ -4703,6 +4770,7 @@
     const decors = { scifi: applyScifiDecor, warp: applyWarpDecor, cinema: applyCinemaDecor, carousel: applyCarouselDecor, wall: applyWallDecor, bento: applyBentoDecor, mission: applyMissionDecor, split: applySplitDecor };
     Object.keys(decors).forEach(k => { if (k !== t) decors[k](false); });
     if (decors[t]) decors[t](true);
+    renderPager(); // 墙面主题（wall/bento）用专属翻面导航，其余主题回到经典页码条
     requestAnimationFrame(syncHeaderMetrics);
   }
   $$('[data-theme-set]').forEach(b => b.addEventListener('click', () => applyTheme(b.dataset.themeSet, true)));
