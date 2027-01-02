@@ -14,6 +14,8 @@ mod model;
 mod parser;
 mod rules;
 mod store;
+#[cfg(windows)]
+mod tray;
 mod util;
 
 use handlers::App;
@@ -71,6 +73,7 @@ fn open_browser(url: &str) {
 struct Cli {
     port: u16,
     no_browser: bool,
+    no_tray: bool,
     lan: bool,
     lan_write: bool,
 }
@@ -78,6 +81,7 @@ struct Cli {
 fn parse_cli() -> Cli {
     let mut port: u16 = std::env::var("PORT").ok().and_then(|v| v.parse().ok()).unwrap_or(8770);
     let mut no_browser = false;
+    let mut no_tray = false;
     let mut lan = false;
     let mut lan_write = false;
     for arg in std::env::args().skip(1) {
@@ -94,6 +98,8 @@ fn parse_cli() -> Cli {
             }
         } else if a == "--no-browser" || a == "-no-browser" {
             no_browser = true;
+        } else if a == "--no-tray" || a == "-no-tray" {
+            no_tray = true;
         } else if a == "--lan" || a == "-lan" {
             lan = true;
         } else if a == "--lan-write" || a == "-lan-write" {
@@ -109,7 +115,7 @@ fn parse_cli() -> Cli {
             }
         }
     }
-    Cli { port, no_browser, lan, lan_write }
+    Cli { port, no_browser, no_tray, lan, lan_write }
 }
 
 fn resolve_base_dir() -> PathBuf {
@@ -261,6 +267,12 @@ async fn main() {
             tokio::time::sleep(std::time::Duration::from_millis(300)).await;
             open_browser(&url);
         });
+    }
+
+    // 任务栏托盘图标（Windows）：左键打开页面，右键菜单「退出视频库」
+    #[cfg(windows)]
+    if !cli.no_tray {
+        tray::start(cli.port);
     }
 
     let router = handlers::router(app);
