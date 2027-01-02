@@ -1888,32 +1888,42 @@
   window.addEventListener('resize', () => { if (S.tp.open) closeTagPop(); });
 
   /* ================= 分页 ================= */
-  let layPageFlipAt = 0; // 最近一次翻页时刻：墙面主题据此在重绘时播放入场动画
-  // 墙面类主题（竖幕海报流 wall / 磁贴拼贴墙 bento）不用经典页码条：
-  // 这两套都是整屏铺满的"墙面"，一排 1 2 3 … 233 + 跳至输入框 太像表格列表了。
-  // 换成贴合主题的「翻面导航」：‹ 上一面 / 第 N / M 面 + 进度线 / 下一面 ›，
-  // 并支持鼠标滚轮与键盘 ← → 翻页（见 bindWallPagerNav）。
+  let layPageFlipAt = 0; // 最近一次翻页时刻：布局主题据此在重绘时播放入场动画
+  // 五套布局主题都不用经典页码条（1 2 3 … 233 + 跳至输入），各自换成贴合主题的「翻面导航」：
+  // 每套有自己的量词、箭头字形与操作提示；造型（圆角/切角/胶片打孔/刻度条…）与翻页入场动画在各自 theme-*.css。
+  //   carousel 环形放映台 → 卷 REEL（滚轮/方向键已用于切换影片，翻卷只走按钮）
+  //   wall     竖幕海报流 → 面（按钮 + 滚轮 + ← →）
+  //   bento    磁贴拼贴墙 → 组（按钮 + 滚轮 + ← →）
+  //   mission  指挥中心   → 屏 SCREEN（按钮 + ← →；内部有滚动列表，不劫持滚轮）
+  //   split    分屏放映室 → 场 SHOW（按钮 + ← →；同上）
+  const LAY_PAGER_CFG = {
+    carousel: { word: '卷', pre: '‹', suf: '›', hint: '点按钮换一卷' },
+    wall:     { word: '面', pre: '‹', suf: '›', hint: '滚轮 / ← → 翻面' },
+    bento:    { word: '组', pre: '‹', suf: '›', hint: '滚轮 / ← → 翻组' },
+    mission:  { word: '屏', pre: '◀', suf: '▶', hint: '← → 翻屏' },
+    split:    { word: '场', pre: '‹‹', suf: '››', hint: '← → 换场' },
+  };
   function renderPager() {
     const el = $('#pager');
     const th = document.documentElement.getAttribute('data-theme');
-    const themed = th === 'wall' || th === 'bento';
-    el.classList.toggle('lay-pager', themed);
+    const pg = LAY_PAGER_CFG[th];
+    el.classList.toggle('lay-pager', !!pg);
     if (!S.total) { el.innerHTML = ''; return; }
     const total = S.total, pages = Math.max(1, S.pages || 1), page = S.page;
-    if (themed) {
-      const word = th === 'wall' ? '面' : '组';
+    if (pg) {
+      const word = pg.word;
       const pct = pages > 1 ? ((page - 1) / (pages - 1)) * 100 : 100;
       const prevDis = page <= 1 ? ' disabled' : '';
       const nextDis = page >= pages ? ' disabled' : '';
-      const hint = pages > 1 ? `滚轮 / ← → 翻${word}` : '';
+      const hint = pages > 1 ? pg.hint : '';
       el.innerHTML =
-        `<button type="button" class="lay-pg-arrow prev" data-pg="${page - 1}"${prevDis} title="上一${word}" aria-label="上一${word}"><i>‹</i><span>上一${word}</span></button>` +
+        `<button type="button" class="lay-pg-arrow prev" data-pg="${page - 1}"${prevDis} title="上一${word}" aria-label="上一${word}"><i>${pg.pre}</i><span>上一${word}</span></button>` +
         `<div class="lay-pg-pos">` +
           `<div class="lay-pg-n"><b>${String(page).padStart(2, '0')}</b><em>/ ${pages}</em><span class="lay-pg-word">${word}</span></div>` +
           `<div class="lay-pg-bar"><i style="width:${pct.toFixed(1)}%"></i></div>` +
           `<div class="lay-pg-total">共 ${Number(total).toLocaleString('en-US')} 部${hint ? ' · <span class="lay-pg-hint">' + hint + '</span>' : ''}</div>` +
         `</div>` +
-        `<button type="button" class="lay-pg-arrow next" data-pg="${page + 1}"${nextDis} title="下一${word}" aria-label="下一${word}"><span>下一${word}</span><i>›</i></button>`;
+        `<button type="button" class="lay-pg-arrow next" data-pg="${page + 1}"${nextDis} title="下一${word}" aria-label="下一${word}"><span>下一${word}</span><i>${pg.suf}</i></button>`;
       return;
     }
     if (pages <= 1) { el.innerHTML = `<span class="pgtotal" style="margin:0">共 ${total} 部</span>`; return; }
@@ -4038,7 +4048,7 @@
   }
 
   /* ============================ 环形放映台（carousel） ============================ */
-  let carIdx = 0, carSelId = '', carReady = false;
+  let carIdx = 0, carSelId = '', carReady = false, carFlipTimer = 0;
   function setupCarouselDecor() {
     if (carReady) return; carReady = true;
     const content = $('.content'), grid = $('#grid'); if (!content || !grid) return;
@@ -4150,6 +4160,12 @@
         '<span class="lay-art" style="--h:' + layHue(it.id) + '">' + layThumb(it) + '</span></button>').join('');
     }
     carRender();
+    // 翻卷：换页重建后整台环形舞台做一次入场（切换封面 carSet 只走 carRender，不会触发）
+    const content = $('.content');
+    if (content && Date.now() - layPageFlipAt < 2500) {
+      content.classList.remove('is-pgflip'); void content.offsetWidth; content.classList.add('is-pgflip');
+      clearTimeout(carFlipTimer); carFlipTimer = setTimeout(() => content.classList.remove('is-pgflip'), 900);
+    }
   }
   function carRender() {
     const grid = $('#grid'); if (!grid) return;
@@ -4219,13 +4235,19 @@
         '</div></div>' +
       '</article></div>';
   }
-  // 墙面主题（wall / bento）的翻页手势：滚轮 / 键盘 ← → 切上/下一页，和底部「上一面 / 下一面」按钮等价。
-  // 与 carousel 的滚轮+方向键机制一致；仅在这两个主题生效，弹窗/筛选抽屉/侧栏抽屉打开或输入框聚焦时不拦截。
-  let wallPagerNavBound = false;
-  function bindWallPagerNav() {
-    if (wallPagerNavBound) return; wallPagerNavBound = true;
+  // 布局主题的翻页手势：键盘 ← → 翻页（wall/bento 另支持鼠标滚轮），与底部翻页条按钮等价。
+  // · carousel 不参与：它的滚轮 / 方向键已经用于在环形封面间切换影片（carSet）。
+  // · mission / split 不劫持滚轮：这两套内部有滚动列表（候选列表 / 节目单）。
+  // 弹窗、筛选抽屉、侧栏抽屉打开或输入框聚焦时不拦截。
+  let layoutPagerNavBound = false;
+  function bindLayoutPagerNav() {
+    if (layoutPagerNavBound) return; layoutPagerNavBound = true;
+    const flipTheme = () => {
+      const t = document.documentElement.getAttribute('data-theme');
+      return (t === 'wall' || t === 'bento' || t === 'mission' || t === 'split') ? t : '';
+    };
     const canFlip = () => {
-      if (!(layIs('wall') || layIs('bento'))) return false;
+      if (!flipTheme()) return false;
       if ($$('.modal.show').length || S.filtersOpen || S.tp.open) return false;
       const app = $('#app'); if (app && app.classList.contains('mnav-open')) return false;
       const ae = document.activeElement;
@@ -4235,6 +4257,8 @@
     let wt = 0;
     window.addEventListener('wheel', e => {
       if (!canFlip() || window.innerWidth <= 1000) return; // 窄屏页面可上下滚动，不劫持滚轮
+      const t = flipTheme();
+      if (t !== 'wall' && t !== 'bento') return; // 指挥中心 / 分屏放映室内部有滚动列表，滚轮留给列表
       const now = Date.now(); if (now - wt < 420) return;
       const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
       if (!d || Math.abs(d) < 4) return;
@@ -4252,7 +4276,7 @@
   function setupWallDecor() {
     if (wallReady) return; wallReady = true;
     const content = $('.content'), grid = $('#grid'); if (!content || !grid) return;
-    bindWallPagerNav();
+    bindLayoutPagerNav();
     const wall = document.createElement('div');
     wall.className = 'lwall'; wall.id = 'lwall';
     wall.innerHTML = '<div class="lwall-cols" id="lwallCols"></div>';
@@ -4359,7 +4383,7 @@
   function setupBentoDecor() {
     if (bentoReady) return; bentoReady = true;
     const content = $('.content'), grid = $('#grid'); if (!content || !grid) return;
-    bindWallPagerNav();
+    bindLayoutPagerNav();
     const wrap = document.createElement('div');
     wrap.className = 'lben'; wrap.id = 'lben';
     wrap.innerHTML =
@@ -4432,10 +4456,11 @@
   }
 
   /* ============================ 指挥中心（mission） ============================ */
-  let misReady = false, misIdx = 0, misSelId = '';
+  let misReady = false, misIdx = 0, misSelId = '', misFlipTimer = 0;
   function setupMissionDecor() {
     if (misReady) return; misReady = true;
     const content = $('.content'), grid = $('#grid'); if (!content || !grid) return;
+    bindLayoutPagerNav();
     const wrap = document.createElement('div');
     wrap.className = 'lmis'; wrap.id = 'lmis';
     wrap.innerHTML =
@@ -4591,6 +4616,11 @@
     laySyncSelection();
     const on = list && list.querySelector('.lm-row.on');
     layScrollRow(list, on);
+    // 翻屏：换页重建后三栏 HUD 做一次入场（收藏/打卡等普通重绘不播）
+    if (Date.now() - layPageFlipAt < 2500) {
+      wrap.classList.remove('is-pgflip'); void wrap.offsetWidth; wrap.classList.add('is-pgflip');
+      clearTimeout(misFlipTimer); misFlipTimer = setTimeout(() => wrap.classList.remove('is-pgflip'), 900);
+    }
   }
   function lmFillQueue() {
     const q = $('#lmQueue'); if (!q) return;
@@ -4637,10 +4667,11 @@
   }
 
   /* ============================ 分屏放映室（split） ============================ */
-  let splReady = false, splIdx = 0, splSelId = '';
+  let splReady = false, splIdx = 0, splSelId = '', splFlipTimer = 0;
   function setupSplitDecor() {
     if (splReady) return; splReady = true;
     const content = $('.content'), grid = $('#grid'); if (!content || !grid) return;
+    bindLayoutPagerNav();
     const wrap = document.createElement('div');
     wrap.className = 'lspl'; wrap.id = 'lspl';
     wrap.innerHTML =
@@ -4718,6 +4749,11 @@
     laySyncSelection();
     const on = list && list.querySelector('.sp-row.on');
     layScrollRow(list, on);
+    // 换场：换页重建后预览屏与节目单做一次入场（勾选/收藏等普通重绘不播）
+    if (Date.now() - layPageFlipAt < 2500) {
+      wrap.classList.remove('is-pgflip'); void wrap.offsetWidth; wrap.classList.add('is-pgflip');
+      clearTimeout(splFlipTimer); splFlipTimer = setTimeout(() => wrap.classList.remove('is-pgflip'), 900);
+    }
   }
   function spFillPreview(flash) {
     const items = S.items || []; const it = items[splIdx]; if (!it) return;

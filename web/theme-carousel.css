@@ -177,6 +177,34 @@ html[data-theme="carousel"] .car-arrow.next{right:2px}
 html[data-theme="carousel"] .content:has(.car-info.is-empty) .car-arrow{display:none}
 html[data-theme="carousel"] .pager{padding-top:2px}
 
+/* ---------- 翻卷导航：胶片卷轴风（REEL 卷 · 打孔胶片进度条） ----------
+   通用结构见 theme-layouts.css .lay-pg-*；本主题滚轮/← → 已用于切封面，翻卷走按钮。 */
+html[data-theme="carousel"] .pager.lay-pager{padding:4px 0 6px;gap:18px}
+html[data-theme="carousel"] .pager.lay-pager .lay-pg-arrow{
+  height:38px;padding:0 20px;border-radius:999px;background:rgba(12,14,26,.82);border-color:rgba(160,150,255,.32);color:#d9d6ff;
+  box-shadow:0 14px 30px -18px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.08);
+}
+html[data-theme="carousel"] .pager.lay-pager .lay-pg-arrow i{font-family:Georgia,"Times New Roman",serif;font-size:20px;color:#ffd98c;opacity:.95}
+html[data-theme="carousel"] .pager.lay-pager .lay-pg-arrow:hover:not(:disabled){border-color:rgba(255,217,140,.7);color:#fff;background:rgba(50,45,96,.8);box-shadow:0 16px 34px -16px rgba(0,0,0,.95), 0 0 30px -10px rgba(160,140,255,.75)}
+html[data-theme="carousel"] .pager.lay-pager .lay-pg-arrow.next{border-color:rgba(255,217,140,.55);color:#ffe9bd;background:linear-gradient(180deg, rgba(255,217,140,.2), rgba(160,140,255,.14))}
+html[data-theme="carousel"] .pager.lay-pager .lay-pg-arrow.next:hover:not(:disabled){background:linear-gradient(180deg, rgba(255,217,140,.34), rgba(160,140,255,.28));border-color:rgba(255,225,170,.85)}
+html[data-theme="carousel"] .lay-pg-pos{min-width:186px;gap:4px}
+html[data-theme="carousel"] .lay-pg-pos::before{content:"REEL";font-family:var(--mono,"Consolas",monospace);font-size:8px;letter-spacing:.36em;color:#9a94d6;line-height:1.1;text-indent:.36em}
+html[data-theme="carousel"] .lay-pg-n b{font-family:var(--mono,"Consolas",monospace);font-style:normal;font-size:18px;color:#ffd98c}
+html[data-theme="carousel"] .lay-pg-n em{color:#a7a1d8}
+html[data-theme="carousel"] .lay-pg-n .lay-pg-word{color:#cfc9ff}
+/* 进度条做成胶片：深色底片 + 金色充盈 + 打孔缺口 */
+html[data-theme="carousel"] .lay-pg-bar{height:10px;border-radius:3px;background:#171829;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);position:relative;overflow:hidden}
+html[data-theme="carousel"] .lay-pg-bar i{border-radius:0;background:linear-gradient(90deg,#ffd98c,#c9a6ff)}
+html[data-theme="carousel"] .lay-pg-bar::after{content:"";position:absolute;inset:2px 0;background:repeating-linear-gradient(90deg, transparent 0 5px, rgba(6,7,14,.96) 5px 9px);pointer-events:none}
+html[data-theme="carousel"] .lay-pg-total{color:#8d88c2}
+/* 翻卷入场：换页时环形舞台的封面与信息区错落入场 */
+html[data-theme="carousel"] .content.is-pgflip .car-info,
+html[data-theme="carousel"] .content.is-pgflip .car-strip{animation:carPgUp .45s cubic-bezier(.2,.8,.2,1) both}
+html[data-theme="carousel"] .content.is-pgflip #grid .card{animation:carPgCard .55s ease}
+@keyframes carPgUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes carPgCard{from{opacity:0}}
+
 /* ---------- 窄屏 ---------- */
 @media (max-width:1000px){
   html[data-theme="carousel"] #grid{min-height:210px}
@@ -190,11 +218,18 @@ html[data-theme="carousel"] .pager{padding-top:2px}
   html[data-theme="carousel"] .car-btn.gold{padding:0 16px}
   html[data-theme="carousel"] .car-strip{max-width:94vw}
   html[data-theme="carousel"] .car-meta{max-height:24px}
+  html[data-theme="carousel"] .pager.lay-pager{gap:8px}
+  html[data-theme="carousel"] .pager.lay-pager .lay-pg-arrow{height:34px;padding:0 12px;font-size:11.5px;gap:4px}
+  html[data-theme="carousel"] .pager.lay-pager .lay-pg-arrow i{font-size:16px}
+  html[data-theme="carousel"] .lay-pg-pos{min-width:122px}
 }
 
 @media (prefers-reduced-motion: reduce){
   html[data-theme="carousel"] #grid, html[data-theme="carousel"] #grid .card, html[data-theme="carousel"] body{transition:none}
   .car-kicker i{animation:none}
+  html[data-theme="carousel"] .content.is-pgflip .car-info,
+  html[data-theme="carousel"] .content.is-pgflip .car-strip,
+  html[data-theme="carousel"] .content.is-pgflip #grid .card{animation:none}
 }
 
 /* 主题选择器色块 */

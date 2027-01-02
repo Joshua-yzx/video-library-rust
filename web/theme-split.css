@@ -149,6 +149,31 @@ html[data-theme="split"] .sp-st{flex:none;font-size:10px;color:#9a8664;display:f
 
 html[data-theme="split"] .pager{padding-top:4px}
 
+/* ---------- 换场导航：放映机按键风（NOW SHOWING · 场 · 双箭头 ‹‹ ›› · 斜纹进度） ----------
+   通用结构见 theme-layouts.css .lay-pg-*；按钮 + ← → 换场（滚轮留给右栏节目单列表）。 */
+html[data-theme="split"] .pager.lay-pager{padding:4px 0 8px;gap:16px}
+html[data-theme="split"] .pager.lay-pager .lay-pg-arrow{
+  height:38px;padding:0 18px;border-radius:10px;background:rgba(26,19,12,.9);border-color:rgba(255,214,150,.28);color:#f4d9ac;
+  box-shadow:0 12px 26px -18px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,236,200,.08);
+}
+html[data-theme="split"] .pager.lay-pager .lay-pg-arrow i{font-size:14px;letter-spacing:-.16em;color:#ffb648;opacity:.95}
+html[data-theme="split"] .pager.lay-pager .lay-pg-arrow.next{border-color:rgba(255,182,72,.7);color:#ffe6b8;background:linear-gradient(180deg, rgba(255,182,72,.26), rgba(180,110,30,.18))}
+html[data-theme="split"] .pager.lay-pager .lay-pg-arrow.next:hover:not(:disabled){background:linear-gradient(180deg, rgba(255,196,100,.42), rgba(200,128,40,.3));border-color:rgba(255,214,150,.9);box-shadow:0 14px 30px -14px rgba(255,170,60,.55), 0 0 26px -12px rgba(255,170,60,.8)}
+html[data-theme="split"] .pager.lay-pager .lay-pg-arrow.prev:hover:not(:disabled){border-color:rgba(255,214,150,.55);background:rgba(255,236,200,.08);box-shadow:none}
+html[data-theme="split"] .lay-pg-pos{min-width:186px;gap:5px}
+html[data-theme="split"] .lay-pg-pos::before{content:"NOW SHOWING";font-family:var(--mono,"Consolas",monospace);font-size:8px;letter-spacing:.32em;color:#a8845a;line-height:1.1;text-indent:.32em}
+html[data-theme="split"] .lay-pg-n b{font-family:var(--serif,"Noto Serif SC",Georgia,serif);font-style:italic;font-size:20px;color:#ffd184}
+html[data-theme="split"] .lay-pg-n em{color:#a8895f}
+html[data-theme="split"] .lay-pg-n .lay-pg-word{color:#e7c99b}
+/* 斜纹进度：像场记板/胶片齿孔的琥珀斜条 */
+html[data-theme="split"] .lay-pg-bar{height:7px;border-radius:99px;background:rgba(255,214,150,.12);position:relative;overflow:hidden}
+html[data-theme="split"] .lay-pg-bar i{border-radius:99px;background:repeating-linear-gradient(115deg, #ffb648 0 6px, #ffd68a 6px 10px)}
+html[data-theme="split"] .lay-pg-total{color:#9c815c}
+/* 换场入场：左屏预览与右栏节目单依次淡入上浮 */
+html[data-theme="split"] .lspl.is-pgflip .lspl-left{animation:spPgUp .45s cubic-bezier(.2,.8,.2,1) both}
+html[data-theme="split"] .lspl.is-pgflip .lspl-panel{animation:spPgUp .45s cubic-bezier(.2,.8,.2,1) .05s both}
+@keyframes spPgUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
 /* ---------- 窄屏 ---------- */
 @media (max-width:1320px){
   html[data-theme="split"] .lspl{grid-template-columns:minmax(0,1.25fr) minmax(330px,1fr);gap:11px}
@@ -162,11 +187,17 @@ html[data-theme="split"] .pager{padding-top:4px}
   html[data-theme="split"] .lspl-panel{flex:none;max-height:46vh;border-radius:14px}
   html[data-theme="split"] .sp-list{flex:none;overflow-y:auto;max-height:32vh}
   html[data-theme="split"] .sp-th{width:92px;height:52px}
+  html[data-theme="split"] .pager.lay-pager{gap:8px}
+  html[data-theme="split"] .pager.lay-pager .lay-pg-arrow{height:34px;padding:0 12px;font-size:11.5px;gap:4px}
+  html[data-theme="split"] .pager.lay-pager .lay-pg-arrow i{font-size:12px}
+  html[data-theme="split"] .lay-pg-pos{min-width:126px}
 }
 
 @media (prefers-reduced-motion: reduce){
   html[data-theme="split"] .sp-flash{display:none}
   html[data-theme="split"] .lspl-screen > .lay-art img, html[data-theme="split"] .sp-play{transition:none}
+  html[data-theme="split"] .lspl.is-pgflip .lspl-left,
+  html[data-theme="split"] .lspl.is-pgflip .lspl-panel{animation:none}
 }
 
 /* 主题选择器色块 */
