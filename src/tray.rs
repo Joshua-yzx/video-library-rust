@@ -17,6 +17,7 @@
 #![allow(non_snake_case)]
 
 use crate::library::Library;
+use crate::tray_menu::{MenuIcon, MenuItem, MenuRow};
 use std::ffi::c_void;
 use std::mem::size_of;
 use std::sync::atomic::{AtomicIsize, AtomicU32, Ordering};
@@ -35,7 +36,6 @@ type LPARAM = isize;
 type LRESULT = isize;
 type BOOL = i32;
 
-const WM_NULL: u32 = 0x0000;
 const WM_DESTROY: u32 = 0x0002;
 const WM_COMMAND: u32 = 0x0111;
 const WM_CONTEXTMENU: u32 = 0x007B;
@@ -53,13 +53,6 @@ const NIF_TIP: u32 = 0x04;
 const NIF_INFO: u32 = 0x10;
 const NIIF_INFO: u32 = 0x01;
 
-const MF_STRING: u32 = 0x0000;
-const MF_DISABLED: u32 = 0x0002;
-const MF_GRAYED: u32 = 0x0001;
-const MF_SEPARATOR: u32 = 0x0800;
-const TPM_RIGHTBUTTON: u32 = 0x0002;
-const TPM_BOTTOMALIGN: u32 = 0x0020;
-const TPM_RETURNCMD: u32 = 0x0100;
 
 const IMAGE_ICON: u32 = 1;
 const LR_DEFAULTCOLOR: u32 = 0;
@@ -75,7 +68,6 @@ const ID_COPY: u32 = 3;
 const ID_BACKUP: u32 = 4;
 const ID_RESCAN: u32 = 5;
 const ID_DATA: u32 = 6;
-const ID_STATUS: u32 = 100;
 /// 托盘回调消息（lParam 低 16 位为鼠标事件）
 const TRAY_CALLBACK: u32 = WM_APP + 1;
 
@@ -191,23 +183,7 @@ extern "system" {
     ) -> *mut c_void;
     fn LoadIconW(h_instance: HINSTANCE, lp_icon_name: *const u16) -> HICON;
     fn GetSystemMetrics(n_index: i32) -> i32;
-    fn CreatePopupMenu() -> HMENU;
-    fn AppendMenuW(h_menu: HMENU, u_flags: u32, u_id_new_item: usize, lp_new_item: *const u16) -> BOOL;
-    fn SetMenuDefaultItem(h_menu: HMENU, u_item: u32, f_by_pos: u32) -> BOOL;
-    fn TrackPopupMenu(
-        h_menu: HMENU,
-        u_flags: u32,
-        x: i32,
-        y: i32,
-        n_reserved: i32,
-        h_wnd: HWND,
-        prc_rect: *const c_void,
-    ) -> u32;
-    fn DestroyMenu(h_menu: HMENU) -> BOOL;
-    fn SetForegroundWindow(h_wnd: HWND) -> BOOL;
-    fn GetCursorPos(lp_point: *mut POINT) -> BOOL;
     fn RegisterWindowMessageW(lp_string: *const u16) -> u32;
-    fn PostMessageW(h_wnd: HWND, msg: u32, w_param: WPARAM, l_param: LPARAM) -> BOOL;
     fn OpenClipboard(h_wnd: HWND) -> BOOL;
     fn EmptyClipboard() -> BOOL;
     fn SetClipboardData(u_format: u32, h_mem: HGLOBAL) -> HGLOBAL;
@@ -460,10 +436,6 @@ unsafe fn handle_command(id: u32, hwnd: HWND) {
 
 unsafe fn show_menu(hwnd: HWND) {
     let Some(ctx) = CTX.get() else { return };
-    let hmenu = CreatePopupMenu();
-    if hmenu.is_null() {
-        return;
-    }
 
     // 状态行：已收录数量 + 是否正在扫描
     let (count, scanning) = {
@@ -481,43 +453,21 @@ unsafe fn show_menu(hwnd: HWND) {
         "复制本机访问地址"
     };
 
-    let w_status = wide(&status);
-    let w_open = wide("打开视频库");
-    let w_copy = wide(copy_label);
-    let w_backup = wide("立即备份数据");
-    let w_rescan = wide("重新扫描全部目录");
-    let w_data = wide("打开数据目录");
-    let w_quit = wide("退出视频库");
+    let rows = vec![
+        MenuRow::Header { title: "视频库".to_string(), subtitle: status },
+        MenuRow::Item(MenuItem { id: ID_OPEN, label: "打开视频库".to_string(), icon: MenuIcon::Play, danger: false }),
+        MenuRow::Item(MenuItem { id: ID_COPY, label: copy_label.to_string(), icon: MenuIcon::Copy, danger: false }),
+        MenuRow::Divider,
+        MenuRow::Item(MenuItem { id: ID_BACKUP, label: "立即备份数据".to_string(), icon: MenuIcon::Backup, danger: false }),
+        MenuRow::Item(MenuItem { id: ID_RESCAN, label: "重新扫描全部目录".to_string(), icon: MenuIcon::Scan, danger: false }),
+        MenuRow::Item(MenuItem { id: ID_DATA, label: "打开数据目录".to_string(), icon: MenuIcon::Folder, danger: false }),
+        MenuRow::Divider,
+        MenuRow::Item(MenuItem { id: ID_QUIT, label: "退出视频库".to_string(), icon: MenuIcon::Power, danger: true }),
+    ];
 
-    AppendMenuW(hmenu, MF_STRING | MF_DISABLED | MF_GRAYED, ID_STATUS as usize, w_status.as_ptr());
-    AppendMenuW(hmenu, MF_SEPARATOR, 0, std::ptr::null());
-    AppendMenuW(hmenu, MF_STRING, ID_OPEN as usize, w_open.as_ptr());
-    AppendMenuW(hmenu, MF_STRING, ID_COPY as usize, w_copy.as_ptr());
-    AppendMenuW(hmenu, MF_SEPARATOR, 0, std::ptr::null());
-    AppendMenuW(hmenu, MF_STRING, ID_BACKUP as usize, w_backup.as_ptr());
-    AppendMenuW(hmenu, MF_STRING, ID_RESCAN as usize, w_rescan.as_ptr());
-    AppendMenuW(hmenu, MF_STRING, ID_DATA as usize, w_data.as_ptr());
-    AppendMenuW(hmenu, MF_SEPARATOR, 0, std::ptr::null());
-    AppendMenuW(hmenu, MF_STRING, ID_QUIT as usize, w_quit.as_ptr());
-    SetMenuDefaultItem(hmenu, ID_OPEN, 0);
-
-    let mut pt = POINT { x: 0, y: 0 };
-    GetCursorPos(&mut pt);
-    // 托盘菜单的经典处理：先置前台，菜单消失后再发一次 WM_NULL，确保点击别处能正常收起
-    SetForegroundWindow(hwnd);
-    let cmd = TrackPopupMenu(
-        hmenu,
-        TPM_RIGHTBUTTON | TPM_RETURNCMD | TPM_BOTTOMALIGN,
-        pt.x,
-        pt.y,
-        0,
-        hwnd,
-        std::ptr::null(),
-    );
-    PostMessageW(hwnd, WM_NULL, 0, 0);
-    DestroyMenu(hmenu);
-    if cmd != 0 {
-        handle_command(cmd, hwnd);
+    // 自绘菜单（圆角卡片 + 投影 + 矢量图标 + 悬停高亮），阻塞返回被点击的菜单项 id
+    if let Some(id) = crate::tray_menu::show(&rows) {
+        handle_command(id, hwnd);
     }
 }
 

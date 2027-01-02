@@ -16,6 +16,8 @@ mod rules;
 mod store;
 #[cfg(windows)]
 mod tray;
+#[cfg(windows)]
+mod tray_menu;
 mod util;
 
 use handlers::App;
