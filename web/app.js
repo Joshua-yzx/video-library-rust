@@ -3456,8 +3456,71 @@
     kanagawa: { name: '神奈川', color: '#13131a' },
     warm:     { name: '暖墨',   color: '#F3F0E9' },
     ink:      { name: '墨夜',   color: '#131211' },
-    scifi:    { name: '星舰',   color: '#03060f' }
+    scifi:    { name: '星舰',   color: '#03060f' },
+    warp:     { name: '跃迁',   color: '#060314' }
   };
+
+  /* ---- 跃迁主题专属：顶部全宽指挥舱（品牌 + 主筛选 Tab 条 + 时钟），并配合 CSS 把侧栏变成抽屉 ---- */
+  let warpClockTimer = null;
+  function setupWarpDecor() {
+    if ($('#warpDeck')) return;
+    const main = $('.main'), nav = $('#nav'); if (!main || !nav) return;
+    const deck = document.createElement('div');
+    deck.className = 'warp-deck'; deck.id = 'warpDeck';
+    deck.innerHTML =
+      '<div class="wd-brand"><span class="wd-orb" aria-hidden="true"><i></i></span>' +
+      '<span class="wd-name">视频库<b>WARP</b></span></div>' +
+      '<div class="wd-tabs" id="wdTabs" role="tablist" aria-label="快捷筛选"></div>' +
+      '<div class="wd-meta"><span class="wd-dot" aria-hidden="true"></span><span class="wd-sys">SYS ONLINE</span><b id="wdClock">--:--</b></div>';
+    const tb = main.querySelector('.topbar');
+    if (tb) main.insertBefore(deck, tb); else main.appendChild(deck);
+    const tabs = deck.querySelector('#wdTabs');
+    $$('#nav [data-preset]').forEach(orig => {
+      const ni = orig.querySelector('.ni');
+      const svg = ni ? ni.querySelector('svg') : null;
+      const label = ni ? ni.textContent.trim() : '全部视频';
+      const cnt = orig.querySelector('b') ? orig.querySelector('b').textContent : '0';
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'wd-tab'; btn.dataset.preset = orig.dataset.preset || '';
+      btn.innerHTML = '<span class="wd-ic">' + (svg ? svg.outerHTML : '') + '</span><span class="wd-txt">' + esc(label) + '</span><b>' + esc(cnt) + '</b>';
+      btn.addEventListener('click', () => {
+        const o = document.querySelector('#nav [data-preset="' + (orig.dataset.preset || '') + '"]');
+        if (o) o.click();
+      });
+      tabs.appendChild(btn);
+    });
+    const syncTabs = () => {
+      $$('#nav [data-preset]').forEach(orig => {
+        const t = tabs.querySelector('.wd-tab[data-preset="' + (orig.dataset.preset || '') + '"]'); if (!t) return;
+        const on = orig.classList.contains('on');
+        t.classList.toggle('on', on);
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+        const b = orig.querySelector('b'), tb = t.querySelector('b');
+        if (b && tb) tb.textContent = b.textContent;
+      });
+    };
+    const mo = new MutationObserver(syncTabs);
+    $$('#nav [data-preset]').forEach(o => mo.observe(o, { attributes: true, attributeFilter: ['class'], subtree: true, childList: true, characterData: true }));
+    deck._sync = syncTabs;
+    syncTabs();
+  }
+  function updateWarpClock() {
+    const el = $('#wdClock'); if (!el) return;
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    el.textContent = p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function applyWarpDecor(on) {
+    if (on) {
+      setupWarpDecor();
+      const dk = $('#warpDeck'); if (dk && dk._sync) dk._sync();
+      updateWarpClock();
+      if (!warpClockTimer) warpClockTimer = setInterval(updateWarpClock, 15000);
+    } else {
+      if (warpClockTimer) { clearInterval(warpClockTimer); warpClockTimer = null; }
+      const app = $('#app');
+      if (app && app.classList.contains('mnav-open')) app.classList.remove('mnav-open');
+    }
+  }
 
   /* ---- 星舰主题专属：顶部全息 HUD 读数条（只在 data-theme="scifi" 时显示，其余主题完全隐藏） ---- */
   let scifiClockTimer = null;
@@ -3525,6 +3588,7 @@
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     applyScifiDecor(t === 'scifi');
+    applyWarpDecor(t === 'warp');
     requestAnimationFrame(syncHeaderMetrics);
   }
   $$('[data-theme-set]').forEach(b => b.addEventListener('click', () => applyTheme(b.dataset.themeSet, true)));
