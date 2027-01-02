@@ -3456,7 +3456,12 @@
     ink:      { name: '墨夜',   color: '#131211' },
     scifi:    { name: '星舰',   color: '#03060f' },
     warp:     { name: '跃迁',   color: '#060314' },
-    cinema:   { name: '放映厅', color: '#0c0806' }
+    cinema:   { name: '放映厅', color: '#0c0806' },
+    carousel: { name: '环形放映台', color: '#06070c' },
+    wall:     { name: '竖幕海报流', color: '#0b0708' },
+    bento:    { name: '磁贴拼贴墙', color: '#090b0f' },
+    mission:  { name: '指挥中心', color: '#04090f' },
+    split:    { name: '分屏放映室', color: '#0a0907' }
   };
 
   /* ---- 跃迁主题专属：顶部全宽指挥舱（品牌 + 主筛选 Tab 条 + 时钟），并配合 CSS 把侧栏变成抽屉 ---- */
@@ -3843,9 +3848,811 @@
     }
   }
 
+  /* ==========================================================================
+     五套新布局主题（环形放映台 / 竖幕海报流 / 磁贴拼贴墙 / 指挥中心 / 分屏放映室）
+     公用外壳 + 每套各自的内容构建 / 重建 / 交互
+     ========================================================================== */
+  const LAYOUT_THEMES = { carousel: '环形放映台', wall: '竖幕海报流', bento: '磁贴拼贴墙', mission: '指挥中心', split: '分屏放映室' };
+  const LAYOUT_THEME_IDS = Object.keys(LAYOUT_THEMES);
+  let layPrevFilters = null;
+  let layClockTimer = null;
+
+  function layIs(id) { return document.documentElement.getAttribute('data-theme') === id; }
+  function layAct(id, act) {
+    const el = (S.cards && S.cards.get(id)) || document.querySelector('#grid .card[data-id="' + String(id).replace(/"/g, '\\"') + '"]');
+    if (!el) return false;
+    const b = el.querySelector('.wbar [data-act="' + act + '"], .mact [data-act="' + act + '"]');
+    if (b) { b.click(); return true; }
+    return false;
+  }
+  function layTitleOf(it) { return it.title_zh || it.title || it.name || '未命名'; }
+  function laySubOf(it) { return (it.title_zh && it.title) ? it.title : (it.name || ''); }
+  function layDurOf(it) { return it.duration > 0 ? fmtDur(it.duration) : '--:--'; }
+  function laySizeOf(it) { return it.size > 0 ? fmtSize(it.size) : ''; }
+  function layHue(id) { let h = 0; const s = String(id || 'v'); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
+  function layThumb(it) { return it.has_thumb ? '<img loading="lazy" decoding="async" src="/api/thumb/' + encodeURIComponent(it.id) + '?v=' + (it.thumb_ver || 0) + '" alt="" onerror="this.remove()">' : ''; }
+  function layArt(it, cls) { return '<div class="lay-art' + (cls ? ' ' + cls : '') + '" style="--h:' + layHue(it.id) + '">' + layThumb(it) + '<span class="lay-noimg">▶</span></div>'; }
+  function setLayArt(el, it) {
+    if (!el) return;
+    el.style.setProperty('--h', layHue(it.id));
+    el.innerHTML = layThumb(it) + '<span class="lay-noimg">▶</span>';
+  }
+  function layStatusPill(it) {
+    if (it.status === 'watched') return '<span class="lay-st watched">✓ 已看</span>';
+    if (it.status === 'watching') return '<span class="lay-st watching">看到 ' + layDurOf({ duration: it.progress || 0 }) + '</span>';
+    return '<span class="lay-st new">未看</span>';
+  }
+  function layChipsHTML(it, withStatus) {
+    const parts = [];
+    if (it.role) parts.push('<span class="lay-chip">' + esc(it.role) + '</span>');
+    if (it.quality) parts.push('<span class="lay-chip mono">' + esc(it.quality) + '</span>');
+    if (it.fps) parts.push('<span class="lay-chip mono">' + Math.round(it.fps) + 'fps</span>');
+    if (it.duration > 0) parts.push('<span class="lay-chip mono">' + layDurOf(it) + '</span>');
+    if (it.size > 0) parts.push('<span class="lay-chip mono">' + laySizeOf(it) + '</span>');
+    (it.tags || []).slice(0, 3).forEach(t => parts.push('<span class="lay-chip">' + esc(t) + '</span>'));
+    if (withStatus !== false) parts.push(layStatusPill(it));
+    return parts.join('');
+  }
+  function layClockText() { const d = new Date(), p = n => String(n).padStart(2, '0'); return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
+  function layUpdateClock() { const el = $('#lbClock'); if (el) el.textContent = layClockText(); }
+  function observePreset(cb) {
+    const mo = new MutationObserver(cb);
+    $$('#nav [data-preset]').forEach(o => mo.observe(o, { attributes: true, attributeFilter: ['class'] }));
+    cb();
+  }
+  function syncPresetChips(box) {
+    if (!box) return;
+    $$('[data-preset]', box).forEach(c => {
+      const on = !!document.querySelector('#nav .navi.on[data-preset="' + c.dataset.preset + '"]');
+      c.classList.toggle('on', on);
+    });
+  }
+
+  // 公用外壳：顶部品牌/筛选条 + 筛选抽屉遮罩（懒创建一次，仅 layout-theme 下显示）
+  function ensureLayoutChrome() {
+    const main = $('.main');
+    if (main && !$('#layBar')) {
+      const bar = document.createElement('div');
+      bar.className = 'lay-bar'; bar.id = 'layBar';
+      bar.innerHTML =
+        '<div class="lb-brand"><span class="lb-orb" aria-hidden="true"><i></i></span><span class="lb-name">视频库<em id="lbThemeName">布局</em></span></div>' +
+        '<nav class="lb-nav" id="lbNav" role="tablist" aria-label="快捷筛选"></nav>' +
+        '<div class="lb-right"><span class="lb-sys"><i></i><em id="lbOnline">ONLINE</em></span><b class="lb-clock" id="lbClock">--:--:--</b></div>';
+      main.insertBefore(bar, main.firstChild);
+      const tabs = bar.querySelector('#lbNav');
+      $$('#nav [data-preset]').forEach(orig => {
+        const ni = orig.querySelector('.ni');
+        const label = ni ? ni.textContent.trim() : '全部视频';
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'lb-tab'; b.dataset.preset = orig.dataset.preset || '';
+        b.innerHTML = '<span class="lb-t">' + esc(label) + '</span><b>0</b>';
+        b.addEventListener('click', () => { const o = document.querySelector('#nav [data-preset="' + (orig.dataset.preset || '') + '"]'); if (o) o.click(); });
+        tabs.appendChild(b);
+      });
+      const syncTabs = () => {
+        $$('#nav [data-preset]').forEach(orig => {
+          const t = tabs.querySelector('.lb-tab[data-preset="' + (orig.dataset.preset || '') + '"]'); if (!t) return;
+          const on = orig.classList.contains('on');
+          t.classList.toggle('on', on); t.setAttribute('aria-selected', on ? 'true' : 'false');
+          const b = orig.querySelector('b'), tb = t.querySelector('b');
+          if (b && tb) tb.textContent = b.textContent;
+        });
+        const st = $('#scanText'), onl = $('#lbOnline');
+        if (st && onl) {
+          const txt = (st.textContent || '').trim();
+          onl.textContent = txt ? 'SCANNING' : 'ONLINE';
+          if (onl.parentNode) onl.parentNode.classList.toggle('warn', !!txt);
+        }
+      };
+      const mo = new MutationObserver(syncTabs);
+      $$('#nav [data-preset]').forEach(o => mo.observe(o, { attributes: true, attributeFilter: ['class'], subtree: true, childList: true, characterData: true }));
+      const st = $('#scanText'); if (st) mo.observe(st, { childList: true, characterData: true, subtree: true });
+      bar._sync = syncTabs; syncTabs();
+    }
+    const app = $('#app');
+    if (app && !$('#layFacetMask')) {
+      const mask = document.createElement('div');
+      mask.className = 'lay-facet-mask'; mask.id = 'layFacetMask';
+      mask.innerHTML = '<button type="button" class="lay-facet-x" id="layFacetX" title="关闭筛选" aria-label="关闭筛选">✕ 关闭筛选</button>';
+      app.appendChild(mask);
+      mask.addEventListener('click', () => { if (S.filtersOpen) { S.filtersOpen = false; syncControls(); } });
+    }
+  }
+  let layActiveId = '';
+  function layEnterTheme(id, name) {
+    ensureLayoutChrome();
+    const bar = $('#layBar');
+    if (bar) { const tn = $('#lbThemeName'); if (tn) tn.textContent = name; if (bar._sync) bar._sync(); }
+    layUpdateClock();
+    if (!layClockTimer) layClockTimer = setInterval(layUpdateClock, 1000);
+    // 从普通主题进入（或布局主题之间切换）：记住筛选面板原状态并收起；已在布局主题内无需重复记录
+    if (layActiveId !== id) {
+      if (layPrevFilters === null) layPrevFilters = !!S.filtersOpen;
+      if (S.filtersOpen) { S.filtersOpen = false; syncControls(); }
+      layActiveId = id;
+    }
+    const app = $('#app');
+    if (app && app.classList.contains('mnav-open')) app.classList.remove('mnav-open');
+  }
+  function layLeaveTheme(id) {
+    if (layActiveId !== id) return; // 只有当前生效的布局主题离开时才还原
+    layActiveId = '';
+    if (layClockTimer) { clearInterval(layClockTimer); layClockTimer = null; }
+    const app = $('#app');
+    if (app && app.classList.contains('mnav-open')) app.classList.remove('mnav-open');
+    if (layPrevFilters !== null) {
+      const want = layPrevFilters; layPrevFilters = null;
+      if (S.filtersOpen !== want) { S.filtersOpen = want; syncControls(); }
+    }
+  }
+  function layScrollRow(cont, row) {
+    if (!cont || !row) return;
+    const cr = cont.getBoundingClientRect(), rr = row.getBoundingClientRect();
+    if (rr.top < cr.top) cont.scrollTop -= (cr.top - rr.top) + 4;
+    else if (rr.bottom > cr.bottom) cont.scrollTop += (rr.bottom - cr.bottom) + 4;
+  }
+  function observeGridRebuild(cb) {
+    let t = 0;
+    const g = $('#grid'); if (!g) return;
+    new MutationObserver(() => { clearTimeout(t); t = setTimeout(cb, 70); }).observe(g, { childList: true });
+  }
+
+  /* ============================ 环形放映台（carousel） ============================ */
+  let carIdx = 0, carSelId = '', carReady = false;
+  function setupCarouselDecor() {
+    if (carReady) return; carReady = true;
+    const content = $('.content'), grid = $('#grid'); if (!content || !grid) return;
+    const prev = document.createElement('button');
+    prev.type = 'button'; prev.className = 'car-arrow prev'; prev.id = 'carPrev'; prev.setAttribute('aria-label', '上一部'); prev.textContent = '‹';
+    const next = document.createElement('button');
+    next.type = 'button'; next.className = 'car-arrow next'; next.id = 'carNext'; next.setAttribute('aria-label', '下一部'); next.textContent = '›';
+    const info = document.createElement('section');
+    info.className = 'car-info'; info.id = 'carInfo';
+    info.innerHTML =
+      '<div class="car-kicker"><i></i>NOW SHOWING · <b id="carPos">01 / 00</b></div>' +
+      '<h2 class="car-title" id="carTitle">—</h2>' +
+      '<div class="car-sub" id="carSub"></div>' +
+      '<div class="car-meta" id="carMeta"></div>' +
+      '<div class="car-acts">' +
+        '<button type="button" class="car-btn gold" data-cact="play"><span>▶</span>立即播放</button>' +
+        '<button type="button" class="car-btn" data-cact="detail">详情</button>' +
+        '<button type="button" class="car-btn" data-cact="fav" id="carFav">☆ 收藏</button>' +
+        '<button type="button" class="car-btn" data-cact="reveal">打开文件夹</button>' +
+      '</div>';
+    const strip = document.createElement('div');
+    strip.className = 'car-strip'; strip.id = 'carStrip';
+    content.insertBefore(prev, content.firstChild);
+    content.insertBefore(next, content.firstChild);
+    const empty = $('#empty'), pager = $('#pager');
+    content.insertBefore(info, empty || pager || null);
+    content.insertBefore(strip, empty || pager || null);
+
+    prev.addEventListener('click', () => carSet(carIdx - 1));
+    next.addEventListener('click', () => carSet(carIdx + 1));
+    strip.addEventListener('click', e => { const b = e.target.closest('.car-thumb'); if (b) carSet(+b.dataset.i); });
+    info.addEventListener('click', e => {
+      const b = e.target.closest('[data-cact]'); if (!b) return;
+      const it = (S.items || [])[carIdx]; if (!it) return;
+      const act = b.dataset.cact;
+      layAct(it.id, act);
+      if (act === 'fav') setTimeout(() => { const cur = (S.items || [])[carIdx]; if (cur && layIs('carousel')) carFillInfo(cur); }, 220);
+    });
+    // 点击侧边封面 → 转到中间（不直接播放）；点中间卡的播放条按钮不拦截
+    grid.addEventListener('click', e => {
+      if (!layIs('carousel') || S.batch) return;
+      const c = e.target.closest('.card'); if (!c) return;
+      const cs = Array.from(grid.querySelectorAll('.card'));
+      const idx = cs.indexOf(c);
+      if (idx >= 0 && idx !== carIdx && !e.target.closest('.wbar .act')) { e.stopPropagation(); e.preventDefault(); carSet(idx); }
+    }, true);
+    grid.addEventListener('mousemove', e => {
+      if (!layIs('carousel')) return;
+      const r = grid.getBoundingClientRect(); if (!r.width || !r.height) return;
+      const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+      grid.style.setProperty('--cry', (x * 6).toFixed(2) + 'deg');
+      grid.style.setProperty('--crx', (-y * 4).toFixed(2) + 'deg');
+    });
+    grid.addEventListener('mouseleave', () => { grid.style.setProperty('--cry', '0deg'); grid.style.setProperty('--crx', '0deg'); });
+    let wt = 0;
+    content.addEventListener('wheel', e => {
+      if (!layIs('carousel')) return;
+      const now = Date.now(); if (now - wt < 240) return;
+      const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      if (!d) return;
+      wt = now; e.preventDefault();
+      carSet(carIdx + (d > 0 ? 1 : -1));
+    }, { passive: false });
+    window.addEventListener('keydown', e => {
+      if (!layIs('carousel')) return;
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      if ($$('.modal.show').length || S.filtersOpen) return;
+      const ae = document.activeElement;
+      if (ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) return;
+      e.preventDefault(); e.stopPropagation();
+      carSet(carIdx + (e.key === 'ArrowRight' ? 1 : -1));
+    }, true);
+    window.addEventListener('resize', () => { if (layIs('carousel')) carRender(); });
+    observeGridRebuild(() => { if (layIs('carousel')) carRebuild(); });
+  }
+  function carFillInfo(it) {
+    const pos = $('#carPos'); if (pos) pos.textContent = String(carIdx + 1).padStart(2, '0') + ' / ' + String((S.items || []).length).padStart(2, '0');
+    const t = $('#carTitle'); if (t) t.textContent = layTitleOf(it);
+    const sb = $('#carSub'); if (sb) sb.textContent = [laySubOf(it), it.author, it.song].filter(Boolean).join(' · ');
+    const m = $('#carMeta'); if (m) m.innerHTML = layChipsHTML(it);
+    const fav = $('#carFav');
+    if (fav) { fav.textContent = it.favorite ? '★ 已收藏' : '☆ 收藏'; fav.classList.toggle('on', !!it.favorite); }
+    const rootEl = document.documentElement;
+    if (rootEl) {
+      rootEl.style.setProperty('--cc1', 'hsl(' + layHue(it.id) + ' 82% 60%)');
+      rootEl.style.setProperty('--cc2', 'hsl(' + ((layHue(it.id) + 55) % 360) + ' 78% 56%)');
+    }
+  }
+  function carRebuild() {
+    const grid = $('#grid'); if (!grid) return;
+    const cards = Array.from(grid.querySelectorAll('.card'));
+    const items = S.items || [];
+    const info = $('#carInfo'), strip = $('#carStrip');
+    if (!cards.length || !items.length) {
+      carIdx = 0;
+      if (info) info.classList.add('is-empty');
+      if (strip) strip.innerHTML = '';
+      return;
+    }
+    if (info) info.classList.remove('is-empty');
+    let idx = carSelId ? items.findIndex(x => x.id === carSelId) : -1;
+    if (idx < 0) { idx = Math.min(carIdx, items.length - 1); if (idx < 0) idx = 0; carIdx = idx; carSelId = items[idx].id; }
+    else carIdx = idx;
+    if (strip) {
+      strip.innerHTML = items.map((it, i) =>
+        '<button type="button" class="car-thumb' + (i === carIdx ? ' on' : '') + '" data-i="' + i + '" title="' + esc(layTitleOf(it)) + '">' +
+        '<span class="lay-art" style="--h:' + layHue(it.id) + '">' + layThumb(it) + '</span></button>').join('');
+    }
+    carRender();
+  }
+  function carRender() {
+    const grid = $('#grid'); if (!grid) return;
+    const cards = Array.from(grid.querySelectorAll('.card'));
+    const items = S.items || [];
+    if (!cards.length) return;
+    const W = Math.min(window.innerWidth * 0.46, 620);
+    cards.forEach((el, i) => {
+      const d = i - carIdx, sgn = Math.sign(d), ad = Math.abs(d);
+      let x = 0, z = 0, ry = 0, s = 1, op = 1;
+      if (ad === 0) { x = 0; z = 70; s = 1; }
+      else if (ad === 1) { x = sgn * W * 0.62; z = -150; ry = -sgn * 42; s = 0.86; op = 0.9; }
+      else if (ad === 2) { x = sgn * W * 1.0; z = -360; ry = -sgn * 52; s = 0.74; op = 0.5; }
+      else if (ad === 3) { x = sgn * W * 1.27; z = -540; ry = -sgn * 56; s = 0.66; op = 0.2; }
+      else { x = sgn * W * 1.46; z = -680; s = 0.62; op = 0; }
+      el.style.transform = 'translate(-50%,-50%) translateX(' + x.toFixed(1) + 'px) translateZ(' + z + 'px) rotateY(' + ry + 'deg) scale(' + s + ')';
+      el.style.opacity = op;
+      el.style.zIndex = String(100 - ad);
+      el.classList.toggle('car-on', ad === 0);
+      el.style.pointerEvents = ad > 3 ? 'none' : '';
+      const it = items[i];
+      if (it) el.style.setProperty('--cg', 'hsl(' + layHue(it.id) + ' 85% 62%)');
+    });
+    const it = items[carIdx];
+    if (it) carFillInfo(it);
+    const strip = $('#carStrip');
+    if (strip) {
+      $$('.car-thumb', strip).forEach((b, i) => b.classList.toggle('on', i === carIdx));
+      const on = strip.querySelector('.car-thumb.on');
+      if (on) strip.scrollTo({ left: on.offsetLeft - strip.clientWidth / 2 + on.offsetWidth / 2, behavior: 'smooth' });
+    }
+  }
+  function carSet(i) {
+    const n = (S.items || []).length; if (!n) return;
+    carIdx = ((i % n) + n) % n;
+    carSelId = S.items[carIdx].id;
+    carRender();
+  }
+  function applyCarouselDecor(on) {
+    if (on) { setupCarouselDecor(); layEnterTheme('carousel', '环形放映台'); carRebuild(); }
+    else layLeaveTheme('carousel');
+  }
+
+  /* ============================ 竖幕海报流（wall） ============================ */
+  let wallReady = false, wallColsN = 0;
+  function wallColsFor(w) { return w < 620 ? 3 : (w < 1080 ? 4 : 5); }
+  function lwTile(it) {
+    const fav = !!it.favorite, watched = it.status === 'watched';
+    const h = layHue(it.id);
+    return '<div class="lw-slot"><article class="lw-card" data-id="' + esc(it.id) + '" style="--h:' + h + ';--cg:hsl(' + h + ' 85% 60%)">' +
+      layArt(it) +
+      (it.quality ? '<span class="lw-badge l">' + esc(it.quality) + '</span>' : '') +
+      '<span class="lw-badge r">' + layDurOf(it) + '</span>' +
+      (fav ? '<span class="lw-fav" title="已收藏">★</span>' : '') +
+      '<div class="lw-ov"><h3 class="lw-t">' + esc(layTitleOf(it)) + '</h3><div class="lw-m"><i></i>' + esc(it.author || it.role || '未知作者') + '</div></div>' +
+      '<div class="lw-hov"><span class="lw-playb">▶</span>' +
+        '<div class="lw-acts">' +
+          '<button type="button" class="lw-act' + (fav ? ' on' : '') + '" data-lw="fav">' + (fav ? '★ 已收藏' : '★ 收藏') + '</button>' +
+          '<button type="button" class="lw-act' + (watched ? ' done' : '') + '" data-lw="checkin">' + (watched ? '✓ 已看' : '✓ 打卡') + '</button>' +
+          '<button type="button" class="lw-act" data-lw="detail">详情</button>' +
+          '<button type="button" class="lw-act" data-lw="reveal">文件夹</button>' +
+        '</div></div>' +
+      '</article></div>';
+  }
+  function setupWallDecor() {
+    if (wallReady) return; wallReady = true;
+    const content = $('.content'), grid = $('#grid'); if (!content || !grid) return;
+    const wall = document.createElement('div');
+    wall.className = 'lwall'; wall.id = 'lwall';
+    wall.innerHTML = '<div class="lwall-cols" id="lwallCols"></div>';
+    content.insertBefore(wall, grid);
+    const cols = $('#lwallCols');
+    cols.addEventListener('click', e => {
+      const card = e.target.closest('.lw-card'); if (!card) return;
+      const id = card.dataset.id;
+      const btn = e.target.closest('[data-lw]');
+      const act = btn ? btn.dataset.lw : 'play';
+      layAct(id, act);
+      if (act === 'fav' || act === 'checkin') setTimeout(() => lwSyncItem(id), 220);
+    });
+    observeGridRebuild(() => { if (layIs('wall')) lwallRebuild(); });
+    window.addEventListener('resize', () => {
+      if (!layIs('wall')) return;
+      if (wallColsFor(window.innerWidth) !== wallColsN) lwallRebuild();
+    });
+  }
+  function lwallRebuild() {
+    const colsEl = $('#lwallCols'), wall = $('#lwall'); if (!colsEl) return;
+    const items = S.items || [];
+    const wallEmpty = !items.length;
+    if (wall) wall.classList.toggle('is-empty', wallEmpty);
+    if (wallEmpty) { colsEl.innerHTML = ''; return; }
+    wallColsN = wallColsFor(window.innerWidth);
+    const buckets = Array.from({ length: wallColsN }, () => []);
+    items.forEach((it, i) => buckets[i % wallColsN].push(it));
+    const speeds = [62, 78, 56, 84, 68, 74];
+    colsEl.innerHTML = buckets.map((list, ci) => {
+      if (!list.length) return '';
+      const half = list.map(lwTile).join('');
+      return '<div class="lwall-col' + (ci % 2 ? ' rev' : '') + '"><div class="lwall-track" style="--spd:' + speeds[ci % speeds.length] + 's">' + half + half + '</div></div>';
+    }).join('');
+  }
+  function lwSyncItem(id) {
+    const it = findItem(id); if (!it) return;
+    const sel = '#lwallCols .lw-card[data-id="' + String(id).replace(/"/g, '\\"') + '"]';
+    $$(sel).forEach(card => {
+      const fb = card.querySelector('[data-lw="fav"]');
+      if (fb) { fb.classList.toggle('on', !!it.favorite); fb.textContent = it.favorite ? '★ 已收藏' : '★ 收藏'; }
+      const cb = card.querySelector('[data-lw="checkin"]');
+      if (cb) { cb.classList.toggle('done', it.status === 'watched'); cb.textContent = it.status === 'watched' ? '✓ 已看' : '✓ 打卡'; }
+      let st = card.querySelector('.lw-fav');
+      if (it.favorite && !st) { st = document.createElement('span'); st.className = 'lw-fav'; st.title = '已收藏'; st.textContent = '★'; card.appendChild(st); }
+      else if (!it.favorite && st) st.remove();
+    });
+  }
+  function applyWallDecor(on) {
+    if (on) { setupWallDecor(); layEnterTheme('wall', '竖幕海报流'); lwallRebuild(); }
+    else layLeaveTheme('wall');
+  }
+
+  /* ============================ 磁贴拼贴墙（bento） ============================ */
+  let bentoReady = false, bentoShift = 0;
+  function lbenTileHTML(kind, it, extra) {
+    const h = layHue(it.id);
+    const open = '<article class="lbt lt-' + kind + '" data-id="' + esc(it.id) + '" style="--h:' + h + ';--cg:hsl(' + h + ' 85% 60%)" tabindex="0">';
+    if (kind === 'hero') {
+      return open + layArt(it) + '<div class="lbt-shade"></div><span class="lbt-badge hot">精选</span>' +
+        '<div class="lbt-body"><h3 class="lbt-t">' + esc(layTitleOf(it)) + '</h3>' +
+        '<div class="lbt-sub">' + esc([laySubOf(it), it.author, it.role, it.quality, layDurOf(it)].filter(Boolean).join(' · ')) + '</div>' +
+        '<div class="lbt-tags">' + (it.tags || []).slice(0, 3).map(t => '<span class="lay-chip">' + esc(t) + '</span>').join('') + layStatusPill(it) + '</div>' +
+        '<span class="lbt-play" data-bact="play">▶ 立即播放</span></div></article>';
+    }
+    if (kind === 'cont') {
+      const pct = it.duration > 0 ? Math.max(0, Math.min(100, (it.progress || 0) / it.duration * 100)) : 0;
+      const label = extra && extra.label ? extra.label : '继续观看';
+      const line = pct > 0 ? ('看到 ' + layDurOf({ duration: it.progress || 0 }) + ' · 共 ' + layDurOf(it)) : ('未看 · 时长 ' + layDurOf(it));
+      return open + layArt(it) + '<div class="lbt-shade"></div><span class="lbt-badge">' + esc(label) + '</span><span class="lbt-hp">▶</span>' +
+        '<div class="lbt-body"><h3 class="lbt-t">' + esc(layTitleOf(it)) + '</h3>' +
+        '<div class="lbt-prog"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
+        '<div class="lbt-left">' + esc(line) + '</div></div></article>';
+    }
+    return open + layArt(it) + '<div class="lbt-shade"></div><span class="lbt-badge">' + esc(it.quality || layDurOf(it)) + '</span><span class="lbt-hp">▶</span>' +
+      '<div class="lbt-body"><h3 class="lbt-t">' + esc(layTitleOf(it)) + '</h3>' +
+      '<div class="lbt-m">' + esc([it.role, it.author, layDurOf(it)].filter(Boolean).join(' · ')) + '</div></div></article>';
+  }
+  function lbenStatHTML() {
+    const n = (S.items || []).length;
+    const counts = (S.state && S.state.counts) || {};
+    const totalAll = Number(counts.all != null ? counts.all : (S.total || n));
+    const fst = (S.facets && S.facets.status) || {};
+    const watched = Number(fst.watched != null ? fst.watched : (counts.watched || 0));
+    const watching = Number(fst.watching != null ? fst.watching : (counts.watching || 0));
+    const unwatched = Number(fst.unwatched != null ? fst.unwatched : (counts.unwatched || 0));
+    const fav = Number((S.facets && S.facets.fav && S.facets.fav['1']) || counts.fav || 0);
+    const total = Math.max(1, watched + watching + unwatched);
+    const rows = [['已看', watched, 'w'], ['播放中', watching, 'p'], ['未看', unwatched, 'n']];
+    const fmt = x => Number(x || 0).toLocaleString('en-US');
+    return '<div class="lbt-stat">' +
+      '<div class="lbt-sk">LIBRARY <em>// 当前筛选</em></div>' +
+      '<div class="lbt-sv"><b>' + fmt(totalAll) + '</b><span>部 · ' + (fmtSize(S.totalBytes || 0) || '—') + ' · 收藏 ' + fmt(fav) + '</span></div>' +
+      '<div class="lbt-bars">' + rows.map(r =>
+        '<div class="lbt-barrow"><span class="k">' + r[0] + '</span><span class="trk"><i class="' + r[2] + '" style="width:' + (r[1] / total * 100).toFixed(1) + '%"></i></span><b>' + fmt(r[1]) + '</b></div>'
+      ).join('') + '</div></div>';
+  }
+  function setupBentoDecor() {
+    if (bentoReady) return; bentoReady = true;
+    const content = $('.content'), grid = $('#grid'); if (!content || !grid) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'lben'; wrap.id = 'lben';
+    wrap.innerHTML =
+      '<div class="lben-head">' +
+        '<div class="lben-title">精选拼贴<em>主推 · 继续观看 · 库状态一屏看全</em></div>' +
+        '<div class="lben-sp"></div>' +
+        '<div class="lben-chips" id="lbenChips">' +
+          '<button type="button" class="lben-chip on" data-preset="all">全部</button>' +
+          '<button type="button" class="lben-chip" data-preset="fav">收藏</button>' +
+          '<button type="button" class="lben-chip" data-preset="unwatched">未看</button>' +
+          '<button type="button" class="lben-chip" data-preset="watching">播放中</button>' +
+          '<button type="button" class="lben-chip" data-preset="watched">已看</button>' +
+        '</div>' +
+        '<button type="button" class="lben-shuffle" id="lbenShuffle">↻ 换一批</button>' +
+      '</div>' +
+      '<div class="lben-grid" id="lbenGrid"></div>';
+    content.insertBefore(wrap, grid);
+    $('#lbenChips').addEventListener('click', e => {
+      const b = e.target.closest('.lben-chip'); if (!b) return;
+      const o = document.querySelector('#nav [data-preset="' + b.dataset.preset + '"]');
+      if (o) o.click();
+    });
+    observePreset(() => { if (layIs('bento')) syncPresetChips($('#lbenChips')); });
+    $('#lbenShuffle').addEventListener('click', () => {
+      bentoShift += 2;
+      const g = $('#lbenGrid'); if (g) g.classList.add('shuffling');
+      setTimeout(() => { lbenRebuild(); const g2 = $('#lbenGrid'); if (g2) g2.classList.remove('shuffling'); }, 180);
+    });
+    $('#lbenGrid').addEventListener('click', e => {
+      const card = e.target.closest('[data-id]'); if (!card) return;
+      const id = card.dataset.id;
+      const btn = e.target.closest('[data-bact]');
+      const act = btn ? btn.dataset.bact : 'play';
+      layAct(id, act);
+      if (act === 'fav' || act === 'checkin') setTimeout(() => { if (layIs('bento')) lbenRebuild(); }, 230);
+    });
+    observeGridRebuild(() => { if (layIs('bento')) lbenRebuild(); });
+    window.addEventListener('resize', () => { if (layIs('bento')) { /* grid is CSS adaptive */ } });
+  }
+  function lbenRebuild() {
+    const gridEl = $('#lbenGrid'), wrap = $('#lben'); if (!gridEl) return;
+    const items = S.items || [];
+    const empty = !items.length;
+    if (wrap) wrap.classList.toggle('is-empty', empty);
+    if (empty) { gridEl.innerHTML = ''; return; }
+    const n = items.length;
+    const at = k => items[(((k + bentoShift) % n) + n) % n];
+    let cont = null, contLabel = '接着看';
+    for (let k = 0; k < n; k++) { const it = at(k + 2); if (it.status === 'watching') { cont = it; contLabel = '继续观看'; break; } }
+    if (!cont) cont = at(2);
+    gridEl.innerHTML =
+      lbenTileHTML('hero', at(0)) +
+      lbenTileHTML('tall1', at(1)) +
+      lbenTileHTML('cont', cont, { label: contLabel }) +
+      lbenStatHTML() +
+      lbenTileHTML('tall2', at(3)) +
+      lbenTileHTML('wide', at(4)) +
+      lbenTileHTML('sm', at(5)) +
+      lbenTileHTML('med', at(6));
+  }
+  function applyBentoDecor(on) {
+    if (on) { setupBentoDecor(); layEnterTheme('bento', '磁贴拼贴墙'); syncPresetChips($('#lbenChips')); lbenRebuild(); }
+    else layLeaveTheme('bento');
+  }
+
+  /* ============================ 指挥中心（mission） ============================ */
+  let misReady = false, misIdx = 0, misSelId = '';
+  function setupMissionDecor() {
+    if (misReady) return; misReady = true;
+    const content = $('.content'), grid = $('#grid'); if (!content || !grid) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'lmis'; wrap.id = 'lmis';
+    wrap.innerHTML =
+      '<div class="lmis-left">' +
+        '<section class="lm-card lm-status">' +
+          '<div class="lm-k">STATUS <b>// 库状态</b></div>' +
+          '<div class="lm-gauge"><div class="lm-ring"><svg viewBox="0 0 104 104"><circle class="bgc" cx="52" cy="52" r="44"/><circle class="fgc" id="lmRing" cx="52" cy="52" r="44" stroke-dasharray="276.46" stroke-dashoffset="276.46"/></svg><div class="lm-ctr"><b id="lmPct">0%</b><span>已观看</span></div></div>' +
+            '<div class="lm-stats">' +
+              '<div class="lm-srow"><span>在架视频</span><b id="lmAll">—</b></div>' +
+              '<div class="lm-srow"><span>已收藏</span><b class="amb" id="lmFav">—</b></div>' +
+              '<div class="lm-srow"><span>已看打卡</span><b class="grn" id="lmWatched">—</b></div>' +
+              '<div class="lm-srow"><span>播放中</span><b class="cy" id="lmWatching">—</b></div>' +
+            '</div>' +
+          '</div>' +
+        '</section>' +
+        '<section class="lm-card lm-dist">' +
+          '<div class="lm-k">DISTRIBUTION <b>// 状态分布</b></div>' +
+          '<div class="lm-bars" id="lmBars"></div>' +
+        '</section>' +
+        '<section class="lm-card lm-store">' +
+          '<div class="lm-k">STORAGE <b>// 存储占用</b></div>' +
+          '<div class="lm-sbar"><i id="lmSbar"></i></div>' +
+          '<div class="lm-sl"><span id="lmStoreTxt">—</span><b id="lmPageInfo">—</b></div>' +
+        '</section>' +
+        '<section class="lm-card lm-tools">' +
+          '<div class="lm-k">TOOLS <b>// 快捷操作</b></div>' +
+          '<div class="lm-tool-grid">' +
+            '<button type="button" data-mtool="rescan">↻ 重新扫描</button>' +
+            '<button type="button" data-mtool="storage">◫ 空间占用</button>' +
+            '<button type="button" data-mtool="backup">⛁ 数据备份</button>' +
+            '<button type="button" data-mtool="dash">◈ 我的看板</button>' +
+          '</div>' +
+        '</section>' +
+      '</div>' +
+      '<div class="lmis-mid">' +
+        '<div class="lmis-head">' +
+          '<div class="lmis-title"><b>MISSION CONTROL <em>//</em> 指挥中心</b><span>视频库 · 主放映台</span></div>' +
+          '<div class="lmis-sp"></div>' +
+          '<div class="lm-tabs" id="lmTabs">' +
+            '<button type="button" data-preset="all">全部</button>' +
+            '<button type="button" data-preset="unwatched">未看</button>' +
+            '<button type="button" data-preset="fav">收藏</button>' +
+            '<button type="button" data-preset="watching">播放中</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="lm-screen" id="lmScreen">' +
+          '<div class="lay-art" id="lmArt"></div>' +
+          '<div class="lm-scan" aria-hidden="true"></div>' +
+          '<div class="lm-shade"></div>' +
+          '<span class="lm-corner tl"></span><span class="lm-corner tr"></span><span class="lm-corner bl"></span><span class="lm-corner br"></span>' +
+          '<div class="lm-live"><span class="rec"><i></i>PREVIEW</span><span id="lmSpec">—</span></div>' +
+          '<div class="lm-sov">' +
+            '<div class="lm-sinfo"><div class="lm-sk">NOW ON SCREEN · <span id="lmPos">01</span> / <span id="lmTot">00</span></div>' +
+            '<h2 class="lm-stitle" id="lmTitle">—</h2><div class="lm-smeta" id="lmMeta"></div></div>' +
+            '<div class="lm-sacts">' +
+              '<button type="button" class="lm-btn primary" data-mact="play">▶ 页面播放</button>' +
+              '<button type="button" class="lm-btn line" data-mact="detail">详情</button>' +
+              '<button type="button" class="lm-btn line" data-mact="fav" id="lmFavBtn">☆ 收藏</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="lm-queue"><div class="lm-qlabel">UP NEXT<b>候选队列</b></div><div class="lm-qlist" id="lmQueue"></div></div>' +
+      '</div>' +
+      '<div class="lmis-right">' +
+        '<section class="lm-card lm-rightcard">' +
+          '<div class="lm-rhead"><div class="lm-rh"><b>CANDIDATES</b><span id="lmCnt">共 0 部</span></div>' +
+            '<div class="lm-rchips" id="lmRChips">' +
+              '<button type="button" class="lm-rc on" data-preset="all">全部</button>' +
+              '<button type="button" class="lm-rc" data-preset="unwatched">未看</button>' +
+              '<button type="button" class="lm-rc" data-preset="fav">收藏</button>' +
+              '<button type="button" class="lm-rc" data-preset="watching">播放中</button>' +
+              '<button type="button" class="lm-rc" data-preset="watched">已看</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="lm-list" id="lmList"></div>' +
+        '</section>' +
+      '</div>';
+    content.insertBefore(wrap, grid);
+    wrap.addEventListener('click', e => {
+      const tool = e.target.closest('[data-mtool]');
+      if (tool) { lmTool(tool.dataset.mtool); return; }
+      const tab = e.target.closest('[data-preset]');
+      if (tab) { const o = document.querySelector('#nav [data-preset="' + tab.dataset.preset + '"]'); if (o) o.click(); return; }
+      const actBtn = e.target.closest('[data-mact]');
+      if (actBtn) { lmAct(actBtn.dataset.mact); return; }
+      const row = e.target.closest('.lm-row[data-i], .lm-q[data-i]');
+      if (row) lmPick(+row.dataset.i, true);
+    });
+    wrap.addEventListener('mouseover', e => {
+      if (S.batch) return;
+      const row = e.target.closest('.lm-row[data-i], .lm-q[data-i]');
+      if (row) { const i = +row.dataset.i; if (i !== misIdx) lmPick(i, false); }
+    });
+    observePreset(() => { if (layIs('mission')) { lmSyncTabs(); lmSyncStats(); } });
+    observeGridRebuild(() => { if (layIs('mission')) lmisRebuild(); });
+  }
+  function lmTool(t) {
+    const map = { rescan: '#btnRescan', storage: '#btnStorage', backup: '#openBackup', dash: '#openDash' };
+    const el = $(map[t] || ''); if (el) el.click();
+  }
+  function lmSyncTabs() {
+    syncPresetChips($('#lmTabs')); syncPresetChips($('#lmRChips'));
+  }
+  function lmSyncStats() {
+    const counts = (S.state && S.state.counts) || {};
+    const all = Number(counts.all || S.total || 0);
+    const watched = Number(counts.watched || 0), watching = Number(counts.watching || 0), fav = Number(counts.fav || 0);
+    const unwatched = Number(counts.unwatched != null ? counts.unwatched : Math.max(0, all - watched - watching));
+    const pct = all > 0 ? Math.round(watched / all * 100) : 0;
+    const fmt = x => Number(x || 0).toLocaleString('en-US');
+    const set = (id, v) => { const el = $('#' + id); if (el) el.textContent = v; };
+    set('lmAll', fmt(all)); set('lmFav', fmt(fav)); set('lmWatched', fmt(watched)); set('lmWatching', fmt(watching));
+    set('lmPct', pct + '%');
+    const ring = $('#lmRing'); if (ring) ring.style.strokeDashoffset = (276.46 * (1 - pct / 100)).toFixed(1);
+    const bars = $('#lmBars');
+    if (bars) {
+      const tot = Math.max(1, watched + watching + unwatched);
+      const rows = [['已看', watched, 'w'], ['播放中', watching, 'p'], ['未看', unwatched, 'n']];
+      bars.innerHTML = rows.map(r =>
+        '<div class="lm-bar"><div class="lm-bar-k"><span>' + r[0] + '</span><b>' + fmt(r[1]) + '</b></div>' +
+        '<div class="lm-bar-trk"><i class="' + r[2] + '" style="width:' + (r[1] / tot * 100).toFixed(1) + '%"></i></div></div>'
+      ).join('');
+    }
+    set('lmStoreTxt', '已用 ' + (fmtSize(S.totalBytes || 0) || '—') + ' · 全库 ' + fmt(all) + ' 部');
+    set('lmPageInfo', '第 ' + (S.page || 1) + ' / ' + (S.pages || 1) + ' 页');
+    const sb = $('#lmSbar'); if (sb) sb.style.width = Math.min(100, Math.max(4, (S.page || 1) / Math.max(1, S.pages || 1) * 100)) + '%';
+  }
+  function lmisRebuild() {
+    const wrap = $('#lmis'); if (!wrap) return;
+    const items = S.items || [];
+    const empty = !items.length;
+    wrap.classList.toggle('is-empty', empty);
+    if (empty) { const l = $('#lmList'); if (l) l.innerHTML = ''; const q = $('#lmQueue'); if (q) q.innerHTML = ''; return; }
+    let idx = misSelId ? items.findIndex(x => x.id === misSelId) : -1;
+    if (idx < 0) { idx = Math.min(misIdx, items.length - 1); if (idx < 0) idx = 0; misIdx = idx; misSelId = items[idx].id; }
+    else misIdx = idx;
+    const list = $('#lmList');
+    if (list) {
+      list.innerHTML = items.map((it, i) =>
+        '<button type="button" class="lm-row' + (i === misIdx ? ' on' : '') + '" data-i="' + i + '">' +
+        '<span class="lm-rt lay-art" style="--h:' + layHue(it.id) + '">' + layThumb(it) + '</span>' +
+        '<span class="lm-ri"><b>' + esc(layTitleOf(it)) + '</b><span>' + esc([it.role, it.author, layDurOf(it), laySizeOf(it)].filter(Boolean).join(' · ')) + '</span></span>' +
+        '<span class="lm-rn">' + String(i + 1).padStart(2, '0') + '</span></button>').join('');
+    }
+    const cnt = $('#lmCnt'); if (cnt) cnt.textContent = '本页 ' + items.length + ' 部 / 共 ' + Number(S.total || items.length).toLocaleString('en-US') + ' 部';
+    lmSyncStats(); lmSyncTabs();
+    lmFillScreen(true);
+    lmFillQueue();
+    const on = list && list.querySelector('.lm-row.on');
+    layScrollRow(list, on);
+  }
+  function lmFillQueue() {
+    const q = $('#lmQueue'); if (!q) return;
+    const items = S.items || []; const n = items.length; if (!n) { q.innerHTML = ''; return; }
+    const cells = [];
+    for (let k = 1; k <= Math.min(4, n - 1); k++) {
+      const i = (misIdx + k) % n, it = items[i];
+      cells.push('<button type="button" class="lm-q' + (i === misIdx ? ' on' : '') + '" data-i="' + i + '">' +
+        '<span class="lay-art" style="--h:' + layHue(it.id) + '">' + layThumb(it) + '</span>' +
+        '<em>' + String(i + 1).padStart(2, '0') + '</em><span>' + esc(layTitleOf(it)) + '</span></button>');
+    }
+    q.innerHTML = cells.join('');
+  }
+  function lmFillScreen(alsoList) {
+    const items = S.items || []; const it = items[misIdx]; if (!it) return;
+    setLayArt($('#lmArt'), it);
+    const set = (id, v) => { const el = $('#' + id); if (el) el.textContent = v; };
+    set('lmTitle', layTitleOf(it));
+    set('lmPos', String(misIdx + 1).padStart(2, '0'));
+    set('lmTot', String(items.length).padStart(2, '0'));
+    set('lmSpec', [it.quality, it.fps ? Math.round(it.fps) + 'FPS' : '', layDurOf(it)].filter(Boolean).join(' · '));
+    const meta = $('#lmMeta'); if (meta) meta.innerHTML = layChipsHTML(it, true);
+    const fav = $('#lmFavBtn');
+    if (fav) { fav.textContent = it.favorite ? '★ 已收藏' : '☆ 收藏'; fav.classList.toggle('on', !!it.favorite); }
+    if (alsoList) {
+      $$('#lmList .lm-row').forEach(r => r.classList.toggle('on', +r.dataset.i === misIdx));
+    }
+    $$('#lmQueue .lm-q').forEach(r => r.classList.toggle('on', +r.dataset.i === misIdx));
+  }
+  function lmPick(i, scroll) {
+    const items = S.items || []; if (!items[i]) return;
+    misIdx = i; misSelId = items[i].id;
+    lmFillScreen(true);
+    if (scroll) layScrollRow($('#lmList'), $('#lmList .lm-row[data-i="' + i + '"]'));
+  }
+  function lmAct(act) {
+    const items = S.items || []; const it = items[misIdx]; if (!it) return;
+    layAct(it.id, act);
+    if (act === 'fav') setTimeout(() => { if (layIs('mission')) { const cur = (S.items || [])[misIdx]; if (cur) lmFillScreen(true); } }, 220);
+  }
+  function applyMissionDecor(on) {
+    if (on) { setupMissionDecor(); layEnterTheme('mission', '指挥中心'); lmisRebuild(); }
+    else layLeaveTheme('mission');
+  }
+
+  /* ============================ 分屏放映室（split） ============================ */
+  let splReady = false, splIdx = 0, splSelId = '';
+  function setupSplitDecor() {
+    if (splReady) return; splReady = true;
+    const content = $('.content'), grid = $('#grid'); if (!content || !grid) return;
+    const wrap = document.createElement('div');
+    wrap.className = 'lspl'; wrap.id = 'lspl';
+    wrap.innerHTML =
+      '<div class="lspl-left">' +
+        '<div class="lspl-screen" id="spScreen">' +
+          '<div class="lay-art" id="spArt"></div>' +
+          '<div class="sp-grad"></div><div class="sp-flash"></div>' +
+          '<div class="sp-top"><span class="sp-tg"><i></i>PREVIEW · 预览</span><span class="sp-tg" id="spSpec">—</span></div>' +
+          '<button type="button" class="sp-play" id="spPlayBtn" aria-label="播放">▶</button>' +
+          '<div class="sp-ctrl"><span class="sp-bar"><i id="spBar"></i></span><span class="sp-time" id="spTime">--:-- / --:--</span></div>' +
+        '</div>' +
+        '<div class="sp-info">' +
+          '<h2 class="sp-title" id="spTitle">—</h2>' +
+          '<div class="sp-sub" id="spSub"></div>' +
+          '<div class="sp-meta" id="spMeta"></div>' +
+          '<div class="sp-acts">' +
+            '<button type="button" class="sp-btn gold" data-spact="play">▶ 立即播放</button>' +
+            '<button type="button" class="sp-btn" data-spact="detail">详情</button>' +
+            '<button type="button" class="sp-btn" data-spact="fav" id="spFav">☆ 收藏</button>' +
+            '<button type="button" class="sp-btn" data-spact="reveal">打开文件夹</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<section class="lspl-panel">' +
+        '<div class="sp-ph">' +
+          '<div class="sp-ph1"><b>节目单</b><span id="spCount">—</span></div>' +
+          '<div class="sp-rchips" id="spChips">' +
+            '<button type="button" class="sp-chip on" data-preset="all">全部</button>' +
+            '<button type="button" class="sp-chip" data-preset="fav">收藏</button>' +
+            '<button type="button" class="sp-chip" data-preset="unwatched">未看</button>' +
+            '<button type="button" class="sp-chip" data-preset="watching">播放中</button>' +
+            '<button type="button" class="sp-chip" data-preset="watched">已看</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="sp-list" id="spList"></div>' +
+      '</section>';
+    content.insertBefore(wrap, grid);
+    wrap.addEventListener('click', e => {
+      const chip = e.target.closest('[data-preset]');
+      if (chip) { const o = document.querySelector('#nav [data-preset="' + chip.dataset.preset + '"]'); if (o) o.click(); return; }
+      const actBtn = e.target.closest('[data-spact]');
+      if (actBtn) { spAct(actBtn.dataset.spact); return; }
+      if (e.target.closest('#spScreen') || e.target.closest('#spPlayBtn')) { spAct('play'); return; }
+      const row = e.target.closest('.sp-row[data-i]');
+      if (row) spPick(+row.dataset.i, true);
+    });
+    observePreset(() => { if (layIs('split')) syncPresetChips($('#spChips')); });
+    observeGridRebuild(() => { if (layIs('split')) lsplRebuild(); });
+  }
+  function lsplRebuild() {
+    const wrap = $('#lspl'); if (!wrap) return;
+    const items = S.items || [];
+    const empty = !items.length;
+    wrap.classList.toggle('is-empty', empty);
+    if (empty) { const l = $('#spList'); if (l) l.innerHTML = ''; return; }
+    let idx = splSelId ? items.findIndex(x => x.id === splSelId) : -1;
+    if (idx < 0) { idx = Math.min(splIdx, items.length - 1); if (idx < 0) idx = 0; splIdx = idx; splSelId = items[idx].id; }
+    else splIdx = idx;
+    const list = $('#spList');
+    if (list) {
+      list.innerHTML = items.map((it, i) => {
+        const dot = it.status === 'watched' ? 'w' : (it.status === 'watching' ? 'p' : '');
+        return '<button type="button" class="sp-row' + (i === splIdx ? ' on' : '') + '" data-i="' + i + '">' +
+          '<span class="sp-th lay-art" style="--h:' + layHue(it.id) + '">' + layThumb(it) + '<em>' + layDurOf(it) + '</em></span>' +
+          '<span class="sp-rt"><b>' + esc(layTitleOf(it)) + '</b><span><i class="' + dot + '"></i>' + esc([it.role, it.quality, it.fps ? Math.round(it.fps) + 'fps' : ''].filter(Boolean).join(' · ')) + '</span></span>' +
+          '<span class="sp-st"><span>' + (it.status === 'watched' ? '已看' : (it.status === 'watching' ? '看到 ' + layDurOf({ duration: it.progress || 0 }) : '未看')) + '</span><span>' + laySizeOf(it) + '</span></span></button>';
+      }).join('');
+    }
+    const cnt = $('#spCount'); if (cnt) cnt.textContent = '共 ' + Number(S.total || items.length).toLocaleString('en-US') + ' 部 · 第 ' + (S.page || 1) + ' / ' + (S.pages || 1) + ' 页 · 点击切换预览';
+    spFillPreview();
+    const on = list && list.querySelector('.sp-row.on');
+    layScrollRow(list, on);
+  }
+  function spFillPreview(flash) {
+    const items = S.items || []; const it = items[splIdx]; if (!it) return;
+    setLayArt($('#spArt'), it);
+    const set = (id, v) => { const el = $('#' + id); if (el) el.textContent = v; };
+    set('spTitle', layTitleOf(it));
+    set('spSub', [laySubOf(it), it.author].filter(Boolean).join('  ·  '));
+    set('spSpec', [it.quality, it.fps ? Math.round(it.fps) + 'FPS' : ''].filter(Boolean).join(' · '));
+    const pct = it.duration > 0 && it.progress > 0 ? Math.max(0, Math.min(100, it.progress / it.duration * 100)) : 0;
+    const bar = $('#spBar'); if (bar) bar.style.width = Math.max(4, pct) + '%';
+    const time = $('#spTime'); if (time) time.textContent = (pct > 0 ? layDurOf({ duration: it.progress || 0 }) : '00:00') + ' / ' + layDurOf(it);
+    const meta = $('#spMeta'); if (meta) meta.innerHTML = layChipsHTML(it, true);
+    const fav = $('#spFav'); if (fav) { fav.textContent = it.favorite ? '★ 已收藏' : '☆ 收藏'; fav.classList.toggle('on', !!it.favorite); }
+    $$('#spList .sp-row').forEach(r => r.classList.toggle('on', +r.dataset.i === splIdx));
+    if (flash) { const sc = $('#spScreen'); if (sc) { sc.classList.remove('flash'); void sc.offsetWidth; sc.classList.add('flash'); } }
+  }
+  function spPick(i, flash) {
+    const items = S.items || []; if (!items[i]) return;
+    splIdx = i; splSelId = items[i].id;
+    spFillPreview(flash);
+    layScrollRow($('#spList'), $('#spList .sp-row[data-i="' + i + '"]'));
+  }
+  function spAct(act) {
+    const items = S.items || []; const it = items[splIdx]; if (!it) return;
+    layAct(it.id, act);
+    if (act === 'fav') setTimeout(() => { if (layIs('split')) { const cur = (S.items || [])[splIdx]; if (cur) spFillPreview(false); } }, 220);
+  }
+  function applySplitDecor(on) {
+    if (on) { setupSplitDecor(); layEnterTheme('split', '分屏放映室'); syncPresetChips($('#spChips')); lsplRebuild(); }
+    else layLeaveTheme('split');
+  }
+
   function applyTheme(t, persist) {
     if (!THEMES[t]) t = 'obsidian';
     document.documentElement.setAttribute('data-theme', t);
+    document.documentElement.classList.toggle('layout-theme', LAYOUT_THEME_IDS.indexOf(t) >= 0);
     if (t === 'warm' || t === 'ink') document.documentElement.setAttribute('data-skin', 'cinnabar');
     else document.documentElement.removeAttribute('data-skin');
     if (persist) { try { localStorage.setItem('vl-theme', t); } catch (e) { /* 忽略隐私模式 */ } }
@@ -3858,9 +4665,10 @@
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
-    applyScifiDecor(t === 'scifi');
-    applyWarpDecor(t === 'warp');
-    applyCinemaDecor(t === 'cinema');
+    // 先让其它主题的装饰离开（只对当前生效者生效，负责还原筛选面板等状态），再让新主题进入
+    const decors = { scifi: applyScifiDecor, warp: applyWarpDecor, cinema: applyCinemaDecor, carousel: applyCarouselDecor, wall: applyWallDecor, bento: applyBentoDecor, mission: applyMissionDecor, split: applySplitDecor };
+    Object.keys(decors).forEach(k => { if (k !== t) decors[k](false); });
+    if (decors[t]) decors[t](true);
     requestAnimationFrame(syncHeaderMetrics);
   }
   $$('[data-theme-set]').forEach(b => b.addEventListener('click', () => applyTheme(b.dataset.themeSet, true)));

@@ -5,23 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f2ede3">
 <title>视频库 · 本地 mpv 播放器</title>
-<link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=ui41">
-<link rel="icon" type="image/x-icon" sizes="any" href="/static/favicon.ico?v=ui41">
-<link rel="apple-touch-icon" href="/static/favicon-180.png?v=ui41">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=ui42">
+<link rel="icon" type="image/x-icon" sizes="any" href="/static/favicon.ico?v=ui42">
+<link rel="apple-touch-icon" href="/static/favicon-180.png?v=ui42">
 <script>
-(function(){try{var ok=['obsidian','aurora','latte','brutal','warm','ink','scifi','warp','cinema'];var p=new URLSearchParams(location.search).get('theme');var t=localStorage.getItem('vl-theme');if(ok.indexOf(p)>=0){t=p;localStorage.setItem('vl-theme',t);}if(ok.indexOf(t)<0)t='obsidian';var d=document.documentElement;d.setAttribute('data-theme',t);if(t==='warm'||t==='ink')d.setAttribute('data-skin','cinnabar');}catch(e){document.documentElement.setAttribute('data-theme','obsidian');}})();
+(function(){try{var ok=['obsidian','aurora','latte','brutal','warm','ink','scifi','warp','cinema','carousel','wall','bento','mission','split'];var p=new URLSearchParams(location.search).get('theme');var t=localStorage.getItem('vl-theme');if(ok.indexOf(p)>=0){t=p;localStorage.setItem('vl-theme',t);}if(ok.indexOf(t)<0)t='obsidian';var d=document.documentElement;d.setAttribute('data-theme',t);if(t==='warm'||t==='ink')d.setAttribute('data-skin','cinnabar');if(['carousel','wall','bento','mission','split'].indexOf(t)>=0)d.classList.add('layout-theme');}catch(e){document.documentElement.setAttribute('data-theme','obsidian');}})();
 </script>
-<link rel="stylesheet" href="/static/style.css?v=ui41">
-<link rel="stylesheet" href="/static/theme-aurora.css?v=ui41">
-<link rel="stylesheet" href="/static/theme-latte.css?v=ui41">
-<link rel="stylesheet" href="/static/theme-brutal.css?v=ui41">
-<link rel="stylesheet" href="/static/theme-warmink.css?v=ui41">
-<link rel="stylesheet" href="/static/theme-signatures.css?v=ui41">
-<link rel="stylesheet" href="/static/mobile.css?v=ui41">
-<link rel="stylesheet" href="/static/desktop.css?v=ui41">
-<link rel="stylesheet" href="/static/theme-scifi.css?v=ui41">
-<link rel="stylesheet" href="/static/theme-warp.css?v=ui41">
-<link rel="stylesheet" href="/static/theme-cinema.css?v=ui41">
+<link rel="stylesheet" href="/static/style.css?v=ui42">
+<link rel="stylesheet" href="/static/theme-aurora.css?v=ui42">
+<link rel="stylesheet" href="/static/theme-latte.css?v=ui42">
+<link rel="stylesheet" href="/static/theme-brutal.css?v=ui42">
+<link rel="stylesheet" href="/static/theme-warmink.css?v=ui42">
+<link rel="stylesheet" href="/static/theme-signatures.css?v=ui42">
+<link rel="stylesheet" href="/static/mobile.css?v=ui42">
+<link rel="stylesheet" href="/static/desktop.css?v=ui42">
+<link rel="stylesheet" href="/static/theme-scifi.css?v=ui42">
+<link rel="stylesheet" href="/static/theme-warp.css?v=ui42">
+<link rel="stylesheet" href="/static/theme-cinema.css?v=ui42">
+<link rel="stylesheet" href="/static/theme-layouts.css?v=ui42">
+<link rel="stylesheet" href="/static/theme-carousel.css?v=ui42">
+<link rel="stylesheet" href="/static/theme-wall.css?v=ui42">
+<link rel="stylesheet" href="/static/theme-bento.css?v=ui42">
+<link rel="stylesheet" href="/static/theme-mission.css?v=ui42">
+<link rel="stylesheet" href="/static/theme-split.css?v=ui42">
 </head>
 <body>
 <div class="app" id="app">
@@ -85,6 +91,11 @@
         <button class="thm" type="button" data-theme-set="scifi" title="星舰：深空全息 HUD · 全息视频墙 · 青紫霓虹"><span class="td"><i></i><i></i><i></i></span><span class="tn">星舰</span></button>
         <button class="thm" type="button" data-theme-set="warp" title="跃迁：无侧栏全宽指挥舱 · 顶部导航 Tab · 抽屉导航 · 5 列影院墙"><span class="td"><i></i><i></i><i></i></span><span class="tn">跃迁</span></button>
         <button class="thm" type="button" data-theme-set="cinema" title="放映厅：全银幕 Hero 聚焦 + 横向胶片长廊 + 灯箱导航条"><span class="td"><i></i><i></i><i></i></span><span class="tn">放映厅</span></button>
+        <button class="thm" type="button" data-theme-set="carousel" title="环形放映台：3D 景深封面轮播 · 居中大屏 + 两侧封面 + 银幕信息与缩略条"><span class="td"><i></i><i></i><i></i></span><span class="tn">环幕</span></button>
+        <button class="thm" type="button" data-theme-set="wall" title="竖幕海报流：多列 3:4 竖版海报自动流淌的整面片墙 · 悬停暂停放大"><span class="td"><i></i><i></i><i></i></span><span class="tn">海报墙</span></button>
+        <button class="thm" type="button" data-theme-set="bento" title="磁贴拼贴墙：Bento 不等格拼贴 · 主推大屏 + 继续观看 + 库状态统计"><span class="td"><i></i><i></i><i></i></span><span class="tn">拼贴墙</span></button>
+        <button class="thm" type="button" data-theme-set="mission" title="指挥中心：三栏 HUD · 库状态仪表 + 主放映屏 + 候选队列 + 右栏列表联动"><span class="td"><i></i><i></i><i></i></span><span class="tn">指挥中心</span></button>
+        <button class="thm" type="button" data-theme-set="split" title="分屏放映室：左常驻预览播放屏 + 右节目单列表 · 点哪预览哪"><span class="td"><i></i><i></i><i></i></span><span class="tn">分屏</span></button>
       </div>
       <div class="foot-row foot-links">
         <button id="openHealth" title="库体检">库体检</button>
@@ -406,6 +417,6 @@
 <div class="jobdock" id="jobDock" hidden></div>
 
 <div class="toast" id="toast"></div>
-<script src="/static/app.js?v=ui41"></script>
+<script src="/static/app.js?v=ui42"></script>
 </body>
 </html>

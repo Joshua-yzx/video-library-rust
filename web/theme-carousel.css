@@ -1,0 +1,202 @@
+/* ==========================================================================
+   视频库 · 环形放映台主题（carousel / 方案 A）
+   布局：无侧栏 · 顶部品牌筛选条 · 3D 景深封面轮播（真实卡片在 #grid 里做 3D 排布）
+        + 下方银幕信息面板（#carInfo）+ 底部缩略图胶片条（#carStrip）+ 左右箭头
+   交互：点两侧封面 / 箭头 / 缩略图 / 滚轮 / ← → 键切换；移到中间后点卡片或播放条即播
+   所有样式限定 html[data-theme="carousel"]；公用外壳见 theme-layouts.css
+   ========================================================================== */
+
+html[data-theme="carousel"]{
+  color-scheme:dark;
+  --bg:#06070c;
+  --bg-side:rgba(15,15,25,.97);
+  --panel:rgba(17,17,29,.86);
+  --surface:rgba(20,20,34,.72);
+  --surface-2:rgba(28,28,47,.82);
+  --surface-3:rgba(40,40,66,.92);
+  --line:rgba(255,255,255,.09);
+  --line-2:rgba(255,255,255,.16);
+  --line-3:rgba(177,140,255,.5);
+  --text:#f4f5fb;
+  --text-2:#c9cddb;
+  --muted:#8f93a8;
+  --dim:#666a80;
+  --accent:#b18cff;
+  --accent-h:#c9adff;
+  --accent-text:#cbb4ff;
+  --accent-soft:rgba(177,140,255,.16);
+  --accent-line:rgba(177,140,255,.5);
+  --accent-ink:#150c2e;
+  --ok:#6ee7b7; --warn:#ffc857; --danger:#fb7185;
+  --hevc:#c4b5fd; --avc:#7dd3fc; --av1:#fdba74; --vp9:#93c5fd;
+  --radius:14px;
+  --bar-bg:rgba(8,9,15,.9); --bar-line:rgba(255,255,255,.08);
+  --mono:"Cascadia Mono","Cascadia Code",Consolas,"SFMono-Regular",monospace;
+  --serif:"Noto Serif SC","Songti SC","Source Han Serif SC","STSong","SimSun",Georgia,serif;
+  --lay-bar-bg:rgba(8,9,15,.9);
+  --lay-drawer:rgba(14,14,25,.988);
+  --lay-opt:#12121e;
+  --lay-orb:linear-gradient(135deg,#ff5fa2,#7b5cff);
+}
+
+/* 背景：随当前影片色晕染的暗场（--cc1/--cc2 由 JS 写入 <html>） */
+html[data-theme="carousel"] body{
+  background:
+    radial-gradient(58% 68% at 50% 36%, color-mix(in srgb, var(--cc1, #7b5cff) 26%, transparent), transparent 64%),
+    radial-gradient(54% 58% at 10% 86%, color-mix(in srgb, var(--cc2, #ff5fa2) 16%, transparent), transparent 62%),
+    radial-gradient(54% 58% at 92% 82%, color-mix(in srgb, var(--cc2, #ff5fa2) 12%, transparent), transparent 62%),
+    linear-gradient(180deg, #090a13 0%, #06070c 58%, #05060a 100%);
+  transition:background .5s ease;
+}
+html[data-theme="carousel"] body::before{content:none}
+html[data-theme="carousel"] body::after{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(82% 72% at 50% 40%, transparent 36%, rgba(4,5,10,.82) 100%),
+    linear-gradient(180deg, rgba(5,6,11,.55) 0%, transparent 22%, transparent 78%, rgba(5,6,11,.8) 100%);
+}
+html[data-theme="carousel"] .app{position:relative;z-index:1}
+
+/* 顶部条微调 */
+html[data-theme="carousel"] .lay-bar .lb-orb{box-shadow:0 0 18px -4px #ff5fa2}
+
+/* ---------- 3D 舞台（#grid 直接当景深舞台） ---------- */
+html[data-theme="carousel"] .content{perspective:1500px;perspective-origin:50% 40%}
+html[data-theme="carousel"] #grid{
+  display:block !important;flex:1 1 auto;min-height:270px;position:relative;overflow:visible !important;
+  padding:0;margin:0;background:none;border:0;box-shadow:none;
+  transform-style:preserve-3d;
+  transform:rotateX(var(--crx, 0deg)) rotateY(var(--cry, 0deg));
+  transition:transform .45s ease-out;
+}
+html[data-theme="carousel"] #grid .card{
+  position:absolute;left:50%;top:50%;width:min(46vw,620px);height:auto;margin:0;padding:0;
+  border-radius:22px;overflow:hidden;cursor:pointer;
+  background:#0c0d16;border:1px solid rgba(255,255,255,.12);
+  box-shadow:0 34px 70px -30px rgba(0,0,0,.92);
+  transform:translate(-50%,-50%);
+  transition:transform .62s cubic-bezier(.22,.8,.24,1), opacity .5s ease, box-shadow .45s, border-color .3s, background-color .3s;
+  will-change:transform,opacity;contain:layout style;content-visibility:visible;
+}
+html[data-theme="carousel"] #grid .card:hover{background:#0c0d16;box-shadow:0 34px 70px -30px rgba(0,0,0,.92)}
+html[data-theme="carousel"] #grid .card .body,
+html[data-theme="carousel"] #grid .card .mact{display:none}
+html[data-theme="carousel"] #grid .card .thumb{aspect-ratio:16/9;border-radius:22px}
+html[data-theme="carousel"] #grid .card .thumb::before{display:none}
+html[data-theme="carousel"] #grid .card .thumb .ph{background:radial-gradient(circle at 35% 30%, hsl(var(--h,260) 45% 26%), #0b0c14 72%);color:rgba(255,255,255,.35)}
+html[data-theme="carousel"] #grid .card .thumb-badges{right:84px}
+html[data-theme="carousel"] #grid .card .tinfo{background:rgba(8,9,15,.62);border-color:rgba(255,255,255,.16);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+html[data-theme="carousel"] #grid .card .codec{background:rgba(8,9,15,.62);border-color:rgba(255,255,255,.16);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);right:12px;top:12px}
+html[data-theme="carousel"] #grid .card:not(.car-on) .codec{display:none}
+html[data-theme="carousel"] #grid .card .favmark{background:rgba(8,9,15,.62);border-color:rgba(255,255,255,.16)}
+html[data-theme="carousel"] #grid .card .selbox{left:12px;top:12px}
+html[data-theme="carousel"] #grid .card.car-on{
+  border-color:rgba(255,255,255,.32);
+  box-shadow:0 44px 96px -30px rgba(0,0,0,.96), 0 0 0 1.5px rgba(255,255,255,.16), 0 0 96px -18px var(--cg, #b18cff);
+}
+/* 中间大卡：常驻播放圆钮（悬停时让位给操作条） */
+html[data-theme="carousel"] #grid .card.car-on::before{
+  content:"▶";position:absolute;left:50%;top:50%;z-index:6;width:66px;height:66px;margin:-33px 0 0 -33px;
+  display:flex;align-items:center;justify-content:center;padding-left:4px;border-radius:50%;
+  background:rgba(255,255,255,.94);color:#150c2e;font-size:20px;
+  box-shadow:0 16px 40px -10px rgba(0,0,0,.6);pointer-events:none;transition:.22s;
+}
+html[data-theme="carousel"] #grid .card.car-on:hover::before{opacity:0;transform:scale(.82)}
+html[data-theme="carousel"] #grid .card .wbar{
+  gap:5px;padding:30px 8px 10px;
+  background:linear-gradient(transparent, rgba(8,9,15,.86) 52%, rgba(8,9,15,.97));
+}
+html[data-theme="carousel"] #grid .card .act{border-radius:9px;border-color:rgba(255,255,255,.2);background:rgba(20,20,34,.9);color:#eef0fb}
+html[data-theme="carousel"] #grid .card .act:hover{background:#fff;color:#12121e;border-color:transparent}
+html[data-theme="carousel"] #grid .card .act.play{background:var(--accent);color:var(--accent-ink);font-weight:700;border-color:transparent}
+html[data-theme="carousel"] #grid .card .act.play:hover{background:var(--accent-h);color:var(--accent-ink)}
+html[data-theme="carousel"] #grid .card .act.on{color:#ffd27d;border-color:rgba(255,196,110,.5)}
+html[data-theme="carousel"] #grid .card .act.done{color:#7de8b8;border-color:rgba(125,232,184,.4)}
+
+/* ---------- 银幕信息面板 ---------- */
+html[data-theme="carousel"] .car-info{
+  display:flex;flex-direction:column;align-items:center;text-align:center;
+  flex:none;width:min(880px,92vw);margin:6px auto 0;position:relative;z-index:60;
+}
+html[data-theme="carousel"] .car-info.is-empty{display:none}
+.car-kicker{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:10.5px;letter-spacing:.22em;color:#9a93c2}
+.car-kicker i{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent);animation:carPulse 1.8s ease-in-out infinite}
+.car-kicker b{color:#fff;letter-spacing:.08em}
+@keyframes carPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
+html[data-theme="carousel"] .car-title{
+  margin:6px 0 0;font-family:var(--serif);font-size:clamp(20px,2.2vw,32px);font-weight:800;line-height:1.14;
+  color:#fff;letter-spacing:.01em;text-shadow:0 4px 30px rgba(0,0,0,.6);
+  max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+html[data-theme="carousel"] .car-sub{margin-top:4px;font-size:12px;color:#a9a4cc;letter-spacing:.02em;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-theme="carousel"] .car-meta{margin-top:8px;display:flex;justify-content:center;align-items:center;gap:7px;flex-wrap:wrap;max-height:27px;overflow:hidden}
+html[data-theme="carousel"] .car-acts{margin-top:10px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+html[data-theme="carousel"] .car-btn{
+  display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 16px;border-radius:11px;
+  border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#eef0fb;
+  font-family:inherit;font-size:13px;font-weight:600;letter-spacing:.02em;cursor:pointer;transition:.16s;
+}
+html[data-theme="carousel"] .car-btn:hover{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.36);transform:translateY(-1px)}
+html[data-theme="carousel"] .car-btn.gold{
+  background:linear-gradient(180deg,#dcc8ff,#a67cff);border-color:rgba(230,215,255,.85);color:#1a0c3a;font-weight:800;padding:0 22px;
+  box-shadow:0 12px 28px -12px rgba(166,124,255,.9), inset 0 1px 0 rgba(255,255,255,.5);
+}
+html[data-theme="carousel"] .car-btn.gold:hover{background:linear-gradient(180deg,#e8daff,#b993ff);color:#160a33}
+html[data-theme="carousel"] .car-btn.gold span{font-size:11px}
+html[data-theme="carousel"] .car-btn.on{color:#ffd27d;border-color:rgba(255,196,110,.6);background:rgba(255,196,110,.12)}
+
+/* ---------- 缩略图胶片条 ---------- */
+html[data-theme="carousel"] .car-strip{
+  display:flex;align-items:center;gap:7px;flex:none;position:relative;z-index:60;
+  margin:8px auto 2px;max-width:min(780px,92vw);overflow-x:auto;padding:4px 4px 6px;scrollbar-width:none;
+}
+html[data-theme="carousel"] .car-strip::-webkit-scrollbar{display:none}
+html[data-theme="carousel"] .car-strip:empty{display:none}
+html[data-theme="carousel"] .car-thumb{
+  position:relative;flex:0 0 62px;height:36px;border-radius:8px;overflow:hidden;padding:0;cursor:pointer;
+  border:1px solid rgba(255,255,255,.14);background:#12121e;opacity:.42;transition:.2s;
+}
+html[data-theme="carousel"] .car-thumb .lay-art{position:absolute;inset:0}
+html[data-theme="carousel"] .car-thumb:hover{opacity:.85;transform:translateY(-2px)}
+html[data-theme="carousel"] .car-thumb.on{opacity:1;border-color:#fff;box-shadow:0 0 0 1px #fff, 0 8px 18px -6px var(--cg, #b18cff);transform:scale(1.12)}
+
+/* ---------- 左右翻片箭头 ---------- */
+html[data-theme="carousel"] .car-arrow{
+  display:flex;align-items:center;justify-content:center;position:absolute;top:42%;z-index:80;
+  width:44px;height:64px;border-radius:13px;padding:0 0 4px;
+  border:1px solid rgba(255,255,255,.16);background:rgba(14,15,26,.62);color:#fff;
+  font-family:Georgia,serif;font-size:29px;line-height:1;cursor:pointer;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  box-shadow:0 16px 34px -18px rgba(0,0,0,.9);transition:.18s;
+}
+html[data-theme="carousel"] .car-arrow:hover{background:rgba(177,140,255,.34);border-color:rgba(177,140,255,.75)}
+html[data-theme="carousel"] .car-arrow.prev{left:2px}
+html[data-theme="carousel"] .car-arrow.next{right:2px}
+
+html[data-theme="carousel"] .pager{padding-top:2px}
+
+/* ---------- 窄屏 ---------- */
+@media (max-width:1000px){
+  html[data-theme="carousel"] #grid{min-height:210px}
+  html[data-theme="carousel"] #grid .card{width:min(78vw,560px);border-radius:18px}
+  html[data-theme="carousel"] #grid .card .thumb{border-radius:18px}
+  html[data-theme="carousel"] #grid .card.car-on::before{width:52px;height:52px;margin:-26px 0 0 -26px;font-size:16px}
+  html[data-theme="carousel"] .car-arrow{display:none}
+  html[data-theme="carousel"] .car-title{font-size:19px}
+  html[data-theme="carousel"] .car-acts{gap:6px}
+  html[data-theme="carousel"] .car-btn{height:34px;padding:0 12px;font-size:12.5px}
+  html[data-theme="carousel"] .car-btn.gold{padding:0 16px}
+  html[data-theme="carousel"] .car-strip{max-width:94vw}
+  html[data-theme="carousel"] .car-meta{max-height:24px}
+}
+
+@media (prefers-reduced-motion: reduce){
+  html[data-theme="carousel"] #grid, html[data-theme="carousel"] #grid .card, html[data-theme="carousel"] body{transition:none}
+  .car-kicker i{animation:none}
+}
+
+/* 主题选择器色块 */
+.thm[data-theme-set="carousel"]{background:linear-gradient(135deg,#120d24,#241544 55%,#3a1a3e);color:#f0eaff;border-color:rgba(177,140,255,.55)}
+.thm[data-theme-set="carousel"] .td i:nth-child(1){background:#b18cff}
+.thm[data-theme-set="carousel"] .td i:nth-child(2){background:#ff5fa2}
+.thm[data-theme-set="carousel"] .td i:nth-child(3){background:#7b5cff}

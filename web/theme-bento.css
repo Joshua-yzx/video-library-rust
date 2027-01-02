@@ -1,0 +1,181 @@
+/* ==========================================================================
+   视频库 · 磁贴拼贴墙主题（bento / 方案 C）
+   布局：无侧栏 · 顶部品牌筛选条 · 主体是不等格 Bento 拼贴（12 列 × 6 行）：
+         · 主推大屏（5×4）  · 竖版海报（3×3）  · 继续观看（4×2，带进度条）
+         · 库状态统计磁贴（4×2，真实统计：总数/体积/收藏 + 已看/播放中/未看分布条）
+         · 其余大小不一的普通卡 + 「↻ 换一批」随机洗牌
+   交互：点磁贴即播；筛选项与侧栏预设同步；「换一批」平滑洗牌
+   所有样式限定 html[data-theme="bento"]；公用外壳见 theme-layouts.css
+   ========================================================================== */
+
+html[data-theme="bento"]{
+  color-scheme:dark;
+  --bg:#090b0f;
+  --bg-side:rgba(16,19,24,.97);
+  --panel:rgba(17,20,26,.86);
+  --surface:rgba(21,25,32,.76);
+  --surface-2:rgba(28,33,42,.86);
+  --surface-3:rgba(40,47,60,.92);
+  --line:rgba(255,255,255,.08);
+  --line-2:rgba(255,255,255,.15);
+  --line-3:rgba(125,255,178,.45);
+  --text:#eef3f8;
+  --text-2:#c3cdd9;
+  --muted:#8894a4;
+  --dim:#606b7b;
+  --accent:#7dffb2;
+  --accent-h:#a4ffc8;
+  --accent-text:#a8ffc9;
+  --accent-soft:rgba(125,255,178,.13);
+  --accent-line:rgba(125,255,178,.5);
+  --accent-ink:#06130c;
+  --ok:#6ee7b7; --warn:#ffc857; --danger:#fb7185;
+  --hevc:#c4b5fd; --avc:#86efac; --av1:#fdba74; --vp9:#93c5fd;
+  --radius:14px;
+  --bar-bg:rgba(9,11,15,.9); --bar-line:rgba(255,255,255,.08);
+  --mono:"Cascadia Mono","Cascadia Code",Consolas,"SFMono-Regular",monospace;
+  --serif:"Noto Serif SC","Songti SC","Source Han Serif SC","STSong","SimSun",Georgia,serif;
+  --lay-bar-bg:rgba(9,11,15,.9);
+  --lay-drawer:rgba(14,17,22,.988);
+  --lay-opt:#12161e;
+  --lay-orb:linear-gradient(135deg,#b7ffd2,#3ecf8e);
+}
+
+html[data-theme="bento"] body{
+  background:
+    radial-gradient(900px 520px at 88% -12%, rgba(125,255,178,.1), transparent 62%),
+    radial-gradient(760px 520px at 4% 106%, rgba(90,140,255,.1), transparent 64%),
+    linear-gradient(180deg, #0b0e13 0%, #090b0f 52%, #07090c 100%);
+}
+html[data-theme="bento"] body::before{content:none}
+html[data-theme="bento"] body::after{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:linear-gradient(180deg, rgba(6,8,11,.4) 0%, transparent 12%, transparent 88%, rgba(6,8,11,.65) 100%);
+}
+html[data-theme="bento"] .app{position:relative;z-index:1}
+
+html[data-theme="bento"] #grid{display:none !important}
+html[data-theme="bento"] .content{margin-top:4px;overflow:hidden}
+
+/* ---------- 拼贴容器 ---------- */
+html[data-theme="bento"] .lben{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
+html[data-theme="bento"] .lben.is-empty .lben-grid{display:none}
+html[data-theme="bento"] .lben.is-empty{flex:none}
+html[data-theme="bento"] .lben-head{flex:none;display:flex;align-items:center;gap:10px;height:36px}
+html[data-theme="bento"] .lben-title{font-weight:800;font-size:15px;letter-spacing:.04em;color:var(--text);display:flex;align-items:baseline;gap:9px;white-space:nowrap}
+html[data-theme="bento"] .lben-title em{font-style:normal;color:var(--muted);font-weight:500;font-size:11.5px;letter-spacing:.02em}
+html[data-theme="bento"] .lben-sp{flex:1}
+html[data-theme="bento"] .lben-chips{display:flex;gap:2px;padding:3px;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
+html[data-theme="bento"] .lben-chip{height:26px;padding:0 11px;border-radius:999px;font-size:11.5px;font-weight:600;color:var(--muted);background:transparent;cursor:pointer;transition:.15s;font-family:inherit;white-space:nowrap}
+html[data-theme="bento"] .lben-chip:hover{color:#fff}
+html[data-theme="bento"] .lben-chip.on{background:var(--accent-soft);color:#c9ffe0;box-shadow:inset 0 0 0 1px var(--accent-line)}
+html[data-theme="bento"] .lben-shuffle{height:32px;padding:0 14px;border-radius:10px;font-size:12px;font-weight:700;color:#06130c;background:linear-gradient(180deg,#a4ffc8,#5fe59a);cursor:pointer;box-shadow:0 10px 24px -12px rgba(95,229,154,.8);transition:.16s;font-family:inherit;white-space:nowrap}
+html[data-theme="bento"] .lben-shuffle:hover{filter:brightness(1.07);transform:translateY(-1px)}
+html[data-theme="bento"] .lben-grid{
+  flex:1;min-height:0;display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:repeat(6,1fr);gap:12px;
+  transition:opacity .2s ease, transform .2s ease;
+}
+html[data-theme="bento"] .lben-grid.shuffling{opacity:.22;transform:scale(.995)}
+
+/* ---------- 磁贴通用 ---------- */
+html[data-theme="bento"] .lbt{
+  position:relative;border-radius:18px;overflow:hidden;border:1px solid rgba(255,255,255,.08);background:#12161d;cursor:pointer;
+  min-height:0;min-width:0;box-shadow:0 18px 40px -26px rgba(0,0,0,.9);
+  transition:transform .28s cubic-bezier(.2,.8,.2,1), box-shadow .28s, border-color .2s;
+}
+html[data-theme="bento"] .lbt:hover{
+  transform:translateY(-4px);border-color:rgba(255,255,255,.24);z-index:3;
+  box-shadow:0 30px 60px -24px rgba(0,0,0,.95), 0 0 46px -14px var(--cg, rgba(125,255,178,.45));
+}
+html[data-theme="bento"] .lbt .lay-art{position:absolute;inset:0;transition:transform .55s}
+html[data-theme="bento"] .lbt:hover .lay-art{transform:scale(1.045)}
+html[data-theme="bento"] .lbt-shade{position:absolute;inset:0;background:linear-gradient(180deg, rgba(5,7,11,.02) 24%, rgba(5,7,11,.72) 76%, rgba(5,7,11,.94) 100%)}
+html[data-theme="bento"] .lbt-body{position:absolute;left:13px;right:13px;bottom:11px;z-index:2;display:flex;flex-direction:column;gap:4px;min-width:0}
+html[data-theme="bento"] .lbt-t{margin:0;font-weight:700;font-size:13px;line-height:1.3;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+html[data-theme="bento"] .lbt-m{display:flex;gap:6px;align-items:center;font-family:var(--mono);font-size:10px;color:#cbd3df;opacity:.86;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-theme="bento"] .lbt-badge{position:absolute;z-index:3;top:11px;left:11px;font-family:var(--mono);font-size:9.5px;padding:2px 8px;border-radius:7px;background:rgba(7,9,13,.62);border:1px solid rgba(255,255,255,.16);color:#fff;letter-spacing:.04em;white-space:nowrap}
+html[data-theme="bento"] .lbt-badge.hot{background:linear-gradient(120deg,#9dffc2,#4fd98c);border-color:transparent;color:#06130c;font-weight:800}
+html[data-theme="bento"] .lbt-hp{position:absolute;z-index:4;right:11px;top:11px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#0c0e12;background:rgba(255,255,255,.92);opacity:0;transform:scale(.75);transition:.22s;padding-left:2px}
+html[data-theme="bento"] .lbt:hover .lbt-hp{opacity:1;transform:scale(1)}
+
+/* 网格占位（12 列 × 6 行） */
+html[data-theme="bento"] .lt-hero{grid-area:1/1/5/6}
+html[data-theme="bento"] .lt-tall1{grid-area:1/6/4/9}
+html[data-theme="bento"] .lt-cont{grid-area:1/9/3/13}
+html[data-theme="bento"] .lbt-stat{grid-area:3/9/5/13}
+html[data-theme="bento"] .lt-tall2{grid-area:4/6/7/9}
+html[data-theme="bento"] .lt-wide{grid-area:5/9/7/13}
+html[data-theme="bento"] .lt-sm{grid-area:5/1/7/3}
+html[data-theme="bento"] .lt-med{grid-area:5/3/7/6}
+
+/* 主推大屏 */
+html[data-theme="bento"] .lt-hero .lbt-body{left:20px;right:20px;bottom:18px;gap:8px}
+html[data-theme="bento"] .lt-hero .lbt-t{
+  font-family:var(--serif);font-size:clamp(20px,2.1vw,30px);font-weight:800;white-space:normal;line-height:1.16;letter-spacing:.01em;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+html[data-theme="bento"] .lbt-sub{font-size:12px;color:#c8d2e0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-theme="bento"] .lbt-tags{display:flex;gap:6px;flex-wrap:wrap;max-height:24px;overflow:hidden}
+html[data-theme="bento"] .lbt-play{
+  align-self:flex-start;margin-top:4px;display:inline-flex;align-items:center;height:36px;padding:0 18px;border-radius:10px;
+  background:linear-gradient(180deg,#a4ffc8,#5fe59a);color:#06130c;font-weight:800;font-size:13px;
+  box-shadow:0 12px 26px -12px rgba(95,229,154,.85);cursor:pointer;transition:.15s;
+}
+html[data-theme="bento"] .lbt-play:hover{filter:brightness(1.07);transform:translateY(-1px)}
+
+/* 继续观看 */
+html[data-theme="bento"] .lt-cont .lbt-body{gap:6px}
+html[data-theme="bento"] .lbt-prog{height:4px;border-radius:99px;background:rgba(255,255,255,.22);overflow:hidden;position:relative}
+html[data-theme="bento"] .lbt-prog i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,#8dffc0,#4fd98c)}
+html[data-theme="bento"] .lbt-left{font-family:var(--mono);font-size:10px;color:#b6ffd4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 库状态统计磁贴（真实数据） */
+html[data-theme="bento"] .lbt-stat{
+  border-radius:18px;border:1px solid rgba(255,255,255,.08);background:linear-gradient(155deg,#121821 0%,#0b1016 100%);
+  padding:13px 16px;display:flex;flex-direction:column;justify-content:space-between;min-height:0;min-width:0;
+  box-shadow:0 18px 40px -26px rgba(0,0,0,.9);
+}
+html[data-theme="bento"] .lbt-sk{font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;color:#7f8ea1;text-transform:uppercase}
+html[data-theme="bento"] .lbt-sk em{font-style:normal;color:#8dffc0;letter-spacing:.08em}
+html[data-theme="bento"] .lbt-sv{display:flex;align-items:baseline;gap:8px;margin-top:2px;min-width:0}
+html[data-theme="bento"] .lbt-sv b{font-family:var(--serif);font-size:clamp(19px,1.9vw,27px);font-weight:900;color:#f2fff7;line-height:1}
+html[data-theme="bento"] .lbt-sv span{font-size:10.5px;color:#9fb0c2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-theme="bento"] .lbt-bars{display:flex;flex-direction:column;gap:5px;margin-top:5px}
+html[data-theme="bento"] .lbt-barrow{display:flex;align-items:center;gap:8px;font-size:10px;color:#a9b8c8;font-family:var(--mono);line-height:1.2}
+html[data-theme="bento"] .lbt-barrow .k{width:40px;flex:none;color:#c7d3e0}
+html[data-theme="bento"] .lbt-barrow .trk{flex:1;height:6px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;display:block}
+html[data-theme="bento"] .lbt-barrow .trk i{display:block;height:100%;border-radius:99px;min-width:2px;transition:width .4s ease}
+html[data-theme="bento"] .lbt-barrow .trk i.w{background:linear-gradient(90deg,#8dffc0,#3ecf8e)}
+html[data-theme="bento"] .lbt-barrow .trk i.p{background:linear-gradient(90deg,#ffd27d,#f0a536)}
+html[data-theme="bento"] .lbt-barrow .trk i.n{background:linear-gradient(90deg,#93a4b8,#5c6c80)}
+html[data-theme="bento"] .lbt-barrow b{width:50px;text-align:right;color:#e8f2fb;font-weight:600;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+html[data-theme="bento"] .pager{padding-top:4px}
+
+/* ---------- 窄屏 ---------- */
+@media (max-width:1000px){
+  html[data-theme="bento"] .lben{overflow-y:auto}
+  html[data-theme="bento"] .lben-head{height:auto;flex-wrap:wrap;gap:6px;padding-bottom:2px}
+  html[data-theme="bento"] .lben-title em{display:none}
+  html[data-theme="bento"] .lben-grid{
+    flex:none;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:none;grid-auto-rows:150px;gap:10px;overflow:visible;
+  }
+  html[data-theme="bento"] .lben-grid > *{grid-area:auto !important}
+  html[data-theme="bento"] .lt-hero{grid-column:1/-1 !important;grid-row:span 2 !important}
+  html[data-theme="bento"] .lbt-stat{grid-column:1/-1 !important;min-height:132px}
+  html[data-theme="bento"] .lbt{border-radius:15px}
+  html[data-theme="bento"] .lbt-stat{border-radius:15px}
+}
+@media (max-width:1000px) and (max-height:700px){
+  html[data-theme="bento"] .lben{overflow-y:auto}
+}
+
+@media (prefers-reduced-motion: reduce){
+  html[data-theme="bento"] .lbt, html[data-theme="bento"] .lbt .lay-art, html[data-theme="bento"] .lben-grid{transition:none}
+}
+
+/* 主题选择器色块 */
+.thm[data-theme-set="bento"]{background:linear-gradient(135deg,#0c1310,#13211a 55%,#1d3a2a);color:#e6fff2;border-color:rgba(125,255,178,.55)}
+.thm[data-theme-set="bento"] .td i:nth-child(1){background:#7dffb2}
+.thm[data-theme-set="bento"] .td i:nth-child(2){background:#3ecf8e}
+.thm[data-theme-set="bento"] .td i:nth-child(3){background:#e8f2fb}
