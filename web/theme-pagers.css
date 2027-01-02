@@ -1,0 +1,360 @@
+/* ==========================================================================
+   视频库 · 经典/特色主题的专属分页条（theme-pagers.css）
+   —— 五套布局主题（carousel/wall/bento/mission/split）的翻页条在 theme-layouts.css +
+      各自 theme-*.css 里实现（#pager.lay-pager）；本文件负责其余 9 套主题：
+   latte 拿铁 / brutal 粗野 / obsidian 玄夜 / aurora 极光 / warm 暖墨 · ink 墨夜 /
+   scifi 星舰 / warp 跃迁 / cinema 放映厅。
+   共用同一份分页 HTML（.pager > .pgbtn.pgprev / .pgbtn(页码) / .pgdots / .pgnext /
+   .pgtotal(跳至) / .pgjump / .pgtotal(总计)），这里按主题做差异化造型：
+     · 拿铁   —— 奶泡悬浮胶囊条（圆形页码 + 圆形前后翻箭头）
+     · 粗野   —— 积木方块 + 黑色描边硬投影 + 黄色高亮
+     · 玄夜   —— 媒体工作台底栏（等宽字 PREV / NEXT、橙色方块页码）
+     · 极光   —— 极光渐变描边玻璃舱（渐变球页码）
+     · 暖墨/墨夜 —— 宣纸卷轴分隔线 + 朱砂印章页码（暖/冷两版微调）
+     · 星舰   —— 舰桥航行刻度：平行四边形斜切页签 + 拐角括号 + 扫描栅格
+     · 跃迁   —— 能量轨道节点：页码像一串节点串在极光轨道线上
+     · 放映厅 —— 胶片片带：上下齿孔 + 琥珀亮帧 + ◀◀ / ▶▶ 走片按钮
+   本文件必须最后加载（index.html 排在所有 theme-*.css 之后）以覆盖早期同主题规则。
+   ========================================================================== */
+
+/* 隐藏 number 输入的上下微调箭头（所有分页输入框通用观感） */
+.pgjump{-moz-appearance:textfield;appearance:textfield}
+.pgjump::-webkit-outer-spin-button,
+.pgjump::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+
+/* ==========================================================================
+   1) 拿铁 latte —— 奶泡悬浮胶囊条
+   ========================================================================== */
+html[data-theme="latte"] .pager{
+  width:fit-content;max-width:100%;margin:30px auto 18px;padding:7px 10px;gap:4px;
+  background:rgba(255,255,255,.8);border:1px solid rgba(136,57,239,.14);border-radius:999px;
+  box-shadow:0 20px 44px -26px rgba(76,79,105,.5), inset 0 1px 0 #fff;
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+}
+html[data-theme="latte"] .pgbtn{
+  min-width:34px;height:34px;padding:0 10px;border-radius:999px;border-color:transparent;
+  color:#6c6f85;font-size:12.5px;font-weight:700;
+}
+html[data-theme="latte"] .pgbtn:hover:not(:disabled){background:#fff;color:#6d2bd4;box-shadow:0 8px 18px -10px rgba(136,57,239,.55)}
+html[data-theme="latte"] .pgbtn.on{
+  background:var(--latte-grad,#8839ef);border-color:transparent;color:#fff;
+  box-shadow:0 10px 22px -9px rgba(136,57,239,.7), inset 0 1px 0 rgba(255,255,255,.32);
+}
+html[data-theme="latte"] .pgbtn:disabled{opacity:.32}
+html[data-theme="latte"] .pgprev,
+html[data-theme="latte"] .pgnext{font-size:0;min-width:34px;padding:0}
+html[data-theme="latte"] .pgprev::before{content:"‹";font-size:21px;line-height:1;margin-top:-2px;font-family:Georgia,serif}
+html[data-theme="latte"] .pgnext::after{content:"›";font-size:21px;line-height:1;margin-top:-2px;font-family:Georgia,serif}
+html[data-theme="latte"] .pgdots{color:#b4b8cd;padding:0 2px}
+html[data-theme="latte"] .pager > .pgtotal:has(+ .pgjump){
+  margin-left:6px;padding-left:12px;border-left:1px solid rgba(136,57,239,.18);font-size:11px;color:#8c8fa1;
+}
+html[data-theme="latte"] .pgjump{
+  width:46px;height:32px;padding:0;border-radius:999px;border:1px solid rgba(136,57,239,.2);background:#fff;
+  color:#6d2bd4;font-weight:700;text-align:center;font-size:12px;
+}
+html[data-theme="latte"] .pgjump:focus{border-color:#8839ef;box-shadow:0 0 0 3px rgba(136,57,239,.16)}
+html[data-theme="latte"] .pgjump + .pgtotal{color:#8c8fa1;font-size:11px}
+
+/* ==========================================================================
+   2) 粗野 brutal —— 积木方块 + 黑色描边硬投影
+   ========================================================================== */
+html[data-theme="brutal"] .pager{gap:9px;padding:32px 0 18px;margin-top:6px;color:#111111}
+html[data-theme="brutal"] .pager::before{
+  content:"PAGES";align-self:center;margin-right:8px;padding:4px 10px;background:#111111;color:#FFD23F;
+  font-family:var(--mono,"Consolas",monospace);font-size:11px;font-weight:900;letter-spacing:.16em;
+  border-radius:4px;transform:rotate(-2deg);box-shadow:3px 3px 0 rgba(17,17,17,.22);
+}
+html[data-theme="brutal"] .pgbtn{
+  min-width:38px;height:38px;padding:0 12px;border-radius:4px;border:2.5px solid #111111;background:#ffffff;color:#111111;
+  font-weight:900;font-size:13px;box-shadow:3px 3px 0 #111111;
+  transition:transform .12s ease, box-shadow .12s ease, background-color .12s ease, color .12s ease;
+}
+html[data-theme="brutal"] .pgbtn:hover:not(:disabled){background:#FFD23F;color:#111111;transform:translate(-2px,-2px);box-shadow:5px 5px 0 #111111}
+html[data-theme="brutal"] .pgbtn:active:not(:disabled){transform:translate(2px,2px);box-shadow:1px 1px 0 #111111}
+html[data-theme="brutal"] .pgbtn.on{background:#FFD23F;border-color:#111111;color:#111111;box-shadow:3px 3px 0 #111111}
+html[data-theme="brutal"] .pgbtn:disabled{opacity:.36;box-shadow:3px 3px 0 #111111}
+html[data-theme="brutal"] .pgprev,
+html[data-theme="brutal"] .pgnext{background:#111111;color:#FFD23F;letter-spacing:.02em}
+html[data-theme="brutal"] .pgprev::before{content:"◀ "}
+html[data-theme="brutal"] .pgnext::after{content:" ▶"}
+html[data-theme="brutal"] .pgprev:hover:not(:disabled),
+html[data-theme="brutal"] .pgnext:hover:not(:disabled){background:#111111;color:#ffffff}
+html[data-theme="brutal"] .pgdots{color:#111111;font-weight:900;font-size:16px;padding:0 2px}
+html[data-theme="brutal"] .pager > .pgtotal:has(+ .pgjump){font-size:0;margin-left:10px}
+html[data-theme="brutal"] .pager > .pgtotal:has(+ .pgjump)::before{
+  content:"GO TO";display:inline-block;padding:3px 8px;background:#FFD23F;border:2px solid #111111;border-radius:4px;
+  font-family:var(--mono,"Consolas",monospace);font-size:11px;font-weight:900;letter-spacing:.1em;color:#111111;
+  box-shadow:2px 2px 0 #111111;transform:rotate(-1deg);
+}
+html[data-theme="brutal"] .pgjump{
+  width:64px;height:38px;padding:0 6px;border-radius:4px;border:2.5px solid #111111;background:#ffffff;color:#111111;
+  font-weight:900;font-size:13px;text-align:center;box-shadow:3px 3px 0 #111111;
+}
+html[data-theme="brutal"] .pgjump:focus{border-color:#111111;box-shadow:5px 5px 0 #111111;outline:none}
+html[data-theme="brutal"] .pgjump + .pgtotal{color:#111111;font-weight:800;font-size:12px;margin-left:10px !important}
+
+/* ==========================================================================
+   3) 玄夜 obsidian —— 媒体工作台底栏（等宽字 PREV / NEXT + 橙色方块页码）
+   ========================================================================== */
+html[data-theme="obsidian"] .pager{
+  width:fit-content;max-width:100%;margin:26px auto 16px;padding:8px 10px;gap:2px;
+  background:#0c0d10;border:1px solid #1d1f25;border-radius:10px;
+  font-family:var(--mono,"Consolas",monospace);
+  box-shadow:0 20px 44px -28px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.03);
+}
+html[data-theme="obsidian"] .pgbtn{min-width:30px;height:30px;padding:0 8px;border-radius:5px;border-color:transparent;font-family:inherit;font-size:12px;color:#8b909b}
+html[data-theme="obsidian"] .pgbtn:hover:not(:disabled){background:#191c22;color:#ffffff}
+html[data-theme="obsidian"] .pgbtn.on{background:#ff7a4d;border-color:#ff7a4d;color:#1e0b04;font-weight:700;box-shadow:0 0 0 1px rgba(255,122,77,.45), 0 6px 16px -8px rgba(255,122,77,.85)}
+html[data-theme="obsidian"] .pgbtn:disabled{opacity:.34}
+html[data-theme="obsidian"] .pgprev,
+html[data-theme="obsidian"] .pgnext{font-size:0;padding:0 10px;border:1px solid #23262e;background:#111318;color:#c9ced8}
+html[data-theme="obsidian"] .pgprev::before{content:"‹ PREV";font-size:10.5px;letter-spacing:.08em;font-family:inherit}
+html[data-theme="obsidian"] .pgnext::after{content:"NEXT ›";font-size:10.5px;letter-spacing:.08em;font-family:inherit}
+html[data-theme="obsidian"] .pgprev:hover:not(:disabled),
+html[data-theme="obsidian"] .pgnext:hover:not(:disabled){border-color:rgba(255,122,77,.55);color:#ffd3c2;background:#1a1512}
+html[data-theme="obsidian"] .pgdots{color:#4b4f59;padding:0 3px}
+html[data-theme="obsidian"] .pager > .pgtotal:has(+ .pgjump){margin-left:8px;padding-left:10px;border-left:1px solid #22252d;font-size:10.5px;color:#666b76}
+html[data-theme="obsidian"] .pgjump{width:46px;height:30px;padding:0;border-radius:5px;border:1px solid #23262e;background:#07080a;color:#ffb391;font-family:inherit;font-size:12px;text-align:center}
+html[data-theme="obsidian"] .pgjump:focus{border-color:rgba(255,122,77,.6);box-shadow:0 0 0 3px rgba(255,122,77,.14)}
+html[data-theme="obsidian"] .pgjump + .pgtotal{font-size:10.5px;color:#666b76;letter-spacing:.02em}
+
+/* ==========================================================================
+   4) 极光 aurora —— 极光渐变描边玻璃舱（渐变球页码）
+   ========================================================================== */
+html[data-theme="aurora"] .pager{
+  width:fit-content;max-width:100%;margin:30px auto 18px;padding:7px 12px;gap:4px;border-radius:999px;
+  border:1px solid transparent;
+  background:linear-gradient(180deg, rgba(13,18,40,.9), rgba(8,12,28,.92)) padding-box,
+             linear-gradient(115deg, rgba(124,92,255,.8), rgba(34,211,238,.7), rgba(124,92,255,.22)) border-box;
+  box-shadow:0 26px 60px -30px rgba(34,211,238,.55), 0 0 0 1px rgba(124,92,255,.08), inset 0 1px 0 rgba(255,255,255,.09);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+}
+html[data-theme="aurora"] .pgbtn{min-width:34px;height:34px;padding:0 11px;border-radius:999px;border-color:transparent;color:#aab3e0;font-size:12.5px;font-weight:600}
+html[data-theme="aurora"] .pgbtn:hover:not(:disabled){background:rgba(124,92,255,.22);color:#ffffff}
+html[data-theme="aurora"] .pgbtn.on{
+  background:linear-gradient(120deg,#7c5cff,#22d3ee);border-color:transparent;color:#060a18;font-weight:800;
+  box-shadow:0 10px 26px -9px rgba(34,211,238,.8), 0 0 0 1px rgba(190,180,255,.45), inset 0 1px 0 rgba(255,255,255,.4);
+}
+html[data-theme="aurora"] .pgbtn:disabled{opacity:.32}
+html[data-theme="aurora"] .pgprev,
+html[data-theme="aurora"] .pgnext{font-size:0;padding:0 14px;border:1px solid rgba(160,170,255,.26);background:rgba(255,255,255,.04);color:#c9d1ff}
+html[data-theme="aurora"] .pgprev::before{content:"← 上一页";font-size:11.5px;letter-spacing:.02em}
+html[data-theme="aurora"] .pgnext::after{content:"下一页 →";font-size:11.5px;letter-spacing:.02em}
+html[data-theme="aurora"] .pgprev:hover:not(:disabled),
+html[data-theme="aurora"] .pgnext:hover:not(:disabled){border-color:rgba(139,124,255,.7);background:rgba(124,92,255,.22);color:#ffffff}
+html[data-theme="aurora"] .pgdots{color:#59618c}
+html[data-theme="aurora"] .pager > .pgtotal:has(+ .pgjump){margin-left:8px;padding-left:12px;border-left:1px solid rgba(160,170,255,.18);color:#8791bb;font-size:11px}
+html[data-theme="aurora"] .pgjump{width:48px;height:32px;padding:0;border-radius:999px;border:1px solid rgba(160,170,255,.28);background:rgba(8,12,28,.85);color:#eef1ff;text-align:center;font-size:12px}
+html[data-theme="aurora"] .pgjump:focus{border-color:rgba(139,124,255,.8);box-shadow:0 0 0 3px rgba(124,92,255,.22)}
+html[data-theme="aurora"] .pgjump + .pgtotal{color:#7d87b3;font-size:11px}
+
+/* ==========================================================================
+   5) 暖墨 warm · 墨夜 ink（data-skin="cinnabar"）—— 宣纸卷轴 + 朱砂印章页码
+   ========================================================================== */
+html[data-skin="cinnabar"] .pager{
+  width:fit-content;max-width:100%;margin:30px auto 16px;padding:20px 14px 12px;gap:5px;position:relative;
+  border-top:1px solid var(--line-2);border-bottom:1px solid var(--line-2);
+  font-family:var(--serif,"Noto Serif SC","Songti SC",Georgia,serif);
+}
+html[data-skin="cinnabar"] .pager::before{
+  content:"卷 · 頁";position:absolute;top:-10px;left:50%;transform:translateX(-50%);
+  padding:0 14px;background:var(--bg);color:var(--dim);
+  font-family:var(--serif,"Noto Serif SC","Songti SC",Georgia,serif);font-size:11px;letter-spacing:.42em;text-indent:.42em;white-space:nowrap;line-height:1.5;
+}
+html[data-skin="cinnabar"] .pgbtn{
+  min-width:32px;height:32px;padding:0 8px;border-radius:3px;border:1px solid transparent;background:transparent;
+  color:var(--text-2);font-family:var(--serif,"Noto Serif SC","Songti SC",Georgia,serif);font-size:13.5px;letter-spacing:.02em;
+}
+html[data-skin="cinnabar"] .pgbtn:hover:not(:disabled){background:transparent;color:var(--accent);border-color:var(--accent-line)}
+html[data-skin="cinnabar"] .pgbtn.on{
+  background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700;border-radius:3px;
+  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.32), 0 0 0 2px var(--bg), 0 0 0 3px var(--accent-line);
+  transform:rotate(-1.5deg);
+}
+html[data-skin="cinnabar"] .pgbtn:disabled{opacity:.34}
+html[data-skin="cinnabar"] .pgprev,
+html[data-skin="cinnabar"] .pgnext{padding:0 8px;color:var(--text-2);font-size:12.5px;letter-spacing:.06em}
+html[data-skin="cinnabar"] .pgprev::before{content:"「";color:var(--accent);opacity:.6;margin-right:2px;font-family:var(--serif)}
+html[data-skin="cinnabar"] .pgnext::after{content:"」";color:var(--accent);opacity:.6;margin-left:2px;font-family:var(--serif)}
+html[data-skin="cinnabar"] .pgprev:hover:not(:disabled),
+html[data-skin="cinnabar"] .pgnext:hover:not(:disabled){border-color:transparent;background:transparent;color:var(--accent)}
+html[data-skin="cinnabar"] .pgdots{color:var(--dim);font-family:var(--serif);letter-spacing:.1em}
+html[data-skin="cinnabar"] .pager > .pgtotal:has(+ .pgjump){margin-left:10px;font-size:11.5px;letter-spacing:.16em;color:var(--dim);font-family:var(--serif)}
+html[data-skin="cinnabar"] .pgjump{
+  width:46px;height:30px;padding:0;border:0;border-bottom:1px solid var(--line-3);border-radius:0;background:transparent;
+  color:var(--text);font-family:var(--mono,"Consolas",monospace);font-size:12.5px;text-align:center;
+}
+html[data-skin="cinnabar"] .pgjump:focus{border-bottom-color:var(--accent);box-shadow:0 2px 0 0 var(--accent-soft)}
+html[data-skin="cinnabar"] .pgjump + .pgtotal{font-family:var(--serif);font-size:12px;letter-spacing:.06em;color:var(--text-2)}
+/* 墨夜（深色）：朱印微微透光；暖墨（浅色）：印面更沉、边缘带纸墨晕 */
+html[data-theme="ink"] .pager .pgbtn.on{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.22), 0 0 0 2px var(--bg), 0 0 0 3px var(--accent-line), 0 8px 22px -10px rgba(242,106,61,.65)}
+html[data-theme="warm"] .pager .pgbtn.on{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.36), 0 0 0 2px var(--bg), 0 0 0 3px var(--accent-line), 0 6px 16px -10px rgba(196,70,29,.55)}
+
+/* ==========================================================================
+   6) 星舰 scifi —— 舰桥航行刻度：平行四边斜切页签 + 拐角括号 + 扫描栅格
+   ========================================================================== */
+html[data-theme="scifi"] .pager{
+  width:fit-content;max-width:100%;margin:28px auto 18px;padding:15px 24px 13px;gap:5px;position:relative;
+  border-top:1px solid rgba(56,232,255,.34);border-bottom:1px solid rgba(56,232,255,.34);
+  background:
+    repeating-linear-gradient(90deg, rgba(56,232,255,.05) 0 1px, transparent 1px 14px),
+    linear-gradient(180deg, rgba(6,18,34,.74), rgba(3,9,18,.9));
+  font-family:var(--scifi-mono,"Cascadia Mono",Consolas,monospace);
+}
+html[data-theme="scifi"] .pager::before,
+html[data-theme="scifi"] .pager::after{
+  content:"";position:absolute;width:15px;height:15px;border:2px solid #38e8ff;opacity:.85;pointer-events:none;
+}
+html[data-theme="scifi"] .pager::before{left:-1px;top:-2px;border-right:0;border-bottom:0}
+html[data-theme="scifi"] .pager::after{right:-1px;bottom:-2px;border-left:0;border-top:0}
+html[data-theme="scifi"] .pgbtn{
+  min-width:32px;height:30px;padding:0 12px;border-radius:0;border:1px solid rgba(56,232,255,.26);background:rgba(10,30,50,.6);
+  color:#9fd6ee;font-family:inherit;font-size:11.5px;letter-spacing:.04em;
+  clip-path:polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%);
+  transition:background-color .14s, color .14s, border-color .14s, box-shadow .14s;
+}
+html[data-theme="scifi"] .pgbtn:hover:not(:disabled){background:rgba(56,232,255,.18);border-color:rgba(86,238,255,.75);color:#eaffff;box-shadow:0 0 14px -4px rgba(56,232,255,.6)}
+html[data-theme="scifi"] .pgbtn.on{
+  background:linear-gradient(180deg, rgba(86,238,255,.42), rgba(29,120,170,.38));border-color:#7df0ff;color:#f2feff;font-weight:700;
+  text-shadow:0 0 10px rgba(56,232,255,.8);box-shadow:0 0 18px -4px rgba(86,238,255,.7), inset 0 0 10px rgba(86,238,255,.22);
+}
+html[data-theme="scifi"] .pgbtn:disabled{opacity:.32}
+html[data-theme="scifi"] .pgprev::before{content:"◀◀ ";font-size:9px;letter-spacing:-2px;opacity:.9}
+html[data-theme="scifi"] .pgnext::after{content:" ▶▶";font-size:9px;letter-spacing:-2px;opacity:.9}
+html[data-theme="scifi"] .pgdots{color:#4d7c9c;letter-spacing:-1px}
+html[data-theme="scifi"] .pager > .pgtotal:has(+ .pgjump){
+  margin-left:10px;padding-left:12px;border-left:1px solid rgba(56,232,255,.22);
+  font-family:inherit;font-size:10px;letter-spacing:.14em;color:#6ea6c4;
+}
+html[data-theme="scifi"] .pgjump{
+  width:50px;height:28px;padding:0;border-radius:0;border:1px solid rgba(56,232,255,.4);background:rgba(3,10,20,.92);
+  color:#8ff4ff;font-family:inherit;font-size:11.5px;text-align:center;
+  clip-path:polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+}
+html[data-theme="scifi"] .pgjump:focus{border-color:#7df0ff;box-shadow:0 0 14px -4px rgba(56,232,255,.7)}
+html[data-theme="scifi"] .pgjump + .pgtotal{color:#6ea6c4;font-size:10px;letter-spacing:.08em;font-family:inherit}
+
+/* ==========================================================================
+   7) 跃迁 warp —— 能量轨道节点：页码圆点串在一条极光轨道线上
+   ========================================================================== */
+html[data-theme="warp"] .pager{
+  width:fit-content;max-width:100%;margin:34px auto 20px;padding:8px 14px;gap:6px;position:relative;isolation:isolate;
+}
+html[data-theme="warp"] .pager::before{
+  content:"";position:absolute;left:44px;right:44px;top:50%;height:2px;margin-top:-1px;z-index:-1;border-radius:2px;
+  background:linear-gradient(90deg, rgba(92,255,214,.05), rgba(92,255,214,.55) 16%, rgba(140,107,255,.7) 50%, rgba(255,61,154,.55) 84%, rgba(255,61,154,.05));
+  box-shadow:0 0 14px rgba(92,255,214,.4);
+}
+html[data-theme="warp"] .pager > *{position:relative;z-index:1}
+html[data-theme="warp"] .pgbtn{
+  min-width:34px;height:34px;padding:0 9px;border-radius:999px;border:1px solid rgba(140,107,255,.5);background:#0d0824;
+  color:#b7b0f0;font-size:12px;font-weight:700;
+  box-shadow:0 0 0 3px rgba(6,3,20,.92);
+}
+html[data-theme="warp"] .pgbtn:hover:not(:disabled){
+  border-color:#5cffd6;color:#eafffb;background:#150b36;
+  box-shadow:0 0 0 3px rgba(6,3,20,.92), 0 0 16px -2px rgba(92,255,214,.65);
+}
+html[data-theme="warp"] .pgbtn.on{
+  background:linear-gradient(135deg,#5cffd6,#8c6bff 55%,#ff3d9a);border-color:transparent;color:#070216;font-weight:900;
+  box-shadow:0 0 0 3px rgba(6,3,20,.95), 0 0 22px -2px rgba(92,255,214,.85), inset 0 1px 0 rgba(255,255,255,.5);
+  transform:scale(1.06);
+}
+html[data-theme="warp"] .pgbtn:disabled{opacity:.4}
+html[data-theme="warp"] .pgprev,
+html[data-theme="warp"] .pgnext{
+  height:36px;padding:0 17px;border-radius:999px;border:1px solid transparent;color:#e9e4ff;font-size:12px;font-weight:700;letter-spacing:.03em;
+  background:linear-gradient(180deg,#130a2e,#0d0622) padding-box,
+             linear-gradient(110deg,#5cffd6,#8c6bff,#ff3d9a) border-box;
+}
+html[data-theme="warp"] .pgprev:hover:not(:disabled),
+html[data-theme="warp"] .pgnext:hover:not(:disabled){
+  color:#ffffff;box-shadow:0 0 22px -6px rgba(140,107,255,.85);
+  background:linear-gradient(180deg,#1c1044,#140a32) padding-box,
+             linear-gradient(110deg,#5cffd6,#8c6bff,#ff3d9a) border-box;
+}
+html[data-theme="warp"] .pgdots{color:#6b62b5;background:#060314;padding:0 4px;border-radius:99px}
+html[data-theme="warp"] .pager > .pgtotal:has(+ .pgjump){margin-left:8px;color:#8f88c9;font-size:11px;background:#060314;padding:0 4px}
+html[data-theme="warp"] .pgjump{
+  width:50px;height:32px;padding:0;border-radius:999px;border:1px solid rgba(140,107,255,.55);background:#0d0824;
+  color:#9dffe7;font-size:12px;font-weight:700;text-align:center;box-shadow:0 0 0 3px rgba(6,3,20,.92);
+}
+html[data-theme="warp"] .pgjump:focus{border-color:#5cffd6;box-shadow:0 0 0 3px rgba(6,3,20,.92), 0 0 16px -4px rgba(92,255,214,.7)}
+html[data-theme="warp"] .pgjump + .pgtotal{color:#8f88c9;font-size:11px;background:#060314;padding:0 4px}
+
+/* ==========================================================================
+   8) 放映厅 cinema —— 胶片片带：上下齿孔 + 琥珀亮帧 + ◀◀ / ▶▶ 走片按钮
+   ========================================================================== */
+html[data-theme="cinema"] .pager{
+  width:100%;max-width:none;margin:24px 0 10px;padding:24px 28px;gap:6px;position:relative;
+  background:linear-gradient(180deg,#110c08,#0b0806 55%,#090605);
+  border-top:1px solid rgba(255,200,120,.18);border-bottom:1px solid rgba(255,200,120,.18);
+  font-family:var(--cn-mono,"Cascadia Mono",Consolas,monospace);
+}
+html[data-theme="cinema"] .pager::before,
+html[data-theme="cinema"] .pager::after{
+  content:"";position:absolute;left:0;right:0;height:10px;pointer-events:none;
+  background-image:radial-gradient(circle at 8px 50%, rgba(255,214,150,.42) 0 2.6px, transparent 3.4px);
+  background-size:22px 100%;
+}
+html[data-theme="cinema"] .pager::before{top:4px}
+html[data-theme="cinema"] .pager::after{bottom:4px}
+html[data-theme="cinema"] .pgbtn{
+  min-width:34px;height:34px;padding:0 10px;border-radius:5px;border:1px solid rgba(255,200,120,.22);background:rgba(255,196,110,.05);
+  color:#d2b488;font-family:inherit;font-size:12.5px;letter-spacing:.03em;
+}
+html[data-theme="cinema"] .pgbtn:hover:not(:disabled){background:rgba(255,196,110,.16);border-color:rgba(255,200,120,.6);color:#fff3de}
+html[data-theme="cinema"] .pgbtn.on{
+  background:linear-gradient(180deg,#ffd48a,#e09a3c);border-color:#ffe2b0;color:#1c0f04;font-weight:800;
+  box-shadow:0 0 22px -4px rgba(255,196,110,.85), inset 0 1px 0 rgba(255,255,255,.55);
+}
+html[data-theme="cinema"] .pgbtn:disabled{opacity:.35}
+html[data-theme="cinema"] .pgprev,
+html[data-theme="cinema"] .pgnext{background:rgba(255,196,110,.08);border-color:rgba(255,200,120,.36);color:#ffd9a6;letter-spacing:.06em}
+html[data-theme="cinema"] .pgprev::before{content:"◀◀ ";font-size:9px;letter-spacing:-2px}
+html[data-theme="cinema"] .pgnext::after{content:" ▶▶";font-size:9px;letter-spacing:-2px}
+html[data-theme="cinema"] .pgdots{color:#8a6f4e}
+html[data-theme="cinema"] .pager > .pgtotal:has(+ .pgjump){
+  margin-left:12px;padding-left:12px;border-left:1px solid rgba(255,200,120,.2);font-family:inherit;font-size:10.5px;letter-spacing:.12em;color:#a2845c;
+}
+html[data-theme="cinema"] .pgjump{
+  width:52px;height:32px;padding:0;border-radius:5px;border:1px solid rgba(255,200,120,.32);background:#0a0705;
+  color:#ffd48a;font-family:inherit;font-size:12.5px;text-align:center;
+}
+html[data-theme="cinema"] .pgjump:focus{border-color:#ffd48a;box-shadow:0 0 14px -4px rgba(255,196,110,.7)}
+html[data-theme="cinema"] .pgjump + .pgtotal{color:#a2845c;font-size:10.5px;letter-spacing:.06em;font-family:inherit}
+
+/* ==========================================================================
+   窄屏微调（避免悬浮条在手机上一行装不下）
+   ========================================================================== */
+@media (max-width:1000px){
+  html[data-theme="latte"] .pager,
+  html[data-theme="obsidian"] .pager,
+  html[data-theme="aurora"] .pager{width:auto;margin:22px 10px 14px;padding:6px 8px}
+  html[data-theme="latte"] .pgbtn,
+  html[data-theme="aurora"] .pgbtn{min-width:30px;height:30px;padding:0 8px;font-size:12px}
+  html[data-theme="latte"] .pgprev,
+  html[data-theme="latte"] .pgnext,
+  html[data-theme="aurora"] .pgprev,
+  html[data-theme="aurora"] .pgnext{min-width:30px;padding:0 9px}
+  html[data-theme="latte"] .pager > .pgtotal:has(+ .pgjump),
+  html[data-theme="obsidian"] .pager > .pgtotal:has(+ .pgjump),
+  html[data-theme="aurora"] .pager > .pgtotal:has(+ .pgjump){display:none}
+  html[data-theme="brutal"] .pager{gap:7px;padding:24px 0 14px}
+  html[data-theme="brutal"] .pager::before{display:none}
+  html[data-theme="brutal"] .pgbtn{min-width:34px;height:34px;padding:0 9px;font-size:12.5px}
+  html[data-theme="brutal"] .pgjump{height:34px;width:54px}
+  html[data-skin="cinnabar"] .pager{width:auto;margin:24px 6px 12px;padding:18px 6px 10px;gap:2px}
+  html[data-theme="scifi"] .pager{width:auto;margin:22px 8px 14px;padding:13px 14px 11px}
+  html[data-theme="scifi"] .pgbtn{min-width:28px;height:28px;padding:0 9px}
+  html[data-theme="scifi"] .pager > .pgtotal:has(+ .pgjump){display:none}
+  html[data-theme="warp"] .pager{width:auto;margin:26px 8px 16px;padding:8px 6px;gap:4px}
+  html[data-theme="warp"] .pgbtn{min-width:30px;height:30px;padding:0 7px}
+  html[data-theme="warp"] .pgprev,
+  html[data-theme="warp"] .pgnext{height:32px;padding:0 11px}
+  html[data-theme="warp"] .pager > .pgtotal:has(+ .pgjump){display:none}
+  html[data-theme="cinema"] .pager{padding:20px 12px;margin:18px 0 8px;gap:4px}
+  html[data-theme="cinema"] .pgbtn{min-width:30px;height:30px;padding:0 8px;font-size:12px}
+  html[data-theme="cinema"] .pager > .pgtotal:has(+ .pgjump){display:none}
+}

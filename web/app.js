@@ -1930,14 +1930,14 @@
     function pgBtn(n, label, cls, dis) {
       return `<button class="pgbtn ${cls || ''}" data-pg="${n}" ${dis ? 'disabled' : ''}>${label}</button>`;
     }
-    let h = pgBtn(page - 1, '上一页', '', page <= 1);
+    let h = pgBtn(page - 1, '上一页', 'pgprev', page <= 1);
     const nums = [];
     for (let i = 1; i <= pages; i++) {
       if (i === 1 || i === pages || Math.abs(i - page) <= 2) nums.push(i);
       else if (nums[nums.length - 1] !== '...') nums.push('...');
     }
     h += nums.map(n => n === '...' ? '<span class="pgdots">…</span>' : pgBtn(n, String(n), n === page ? 'on' : '')).join('');
-    h += pgBtn(page + 1, '下一页', '', page >= pages);
+    h += pgBtn(page + 1, '下一页', 'pgnext', page >= pages);
     h += `<span class="pgtotal">跳至</span><input class="pgjump" id="pgJump" type="number" min="1" max="${pages}" value="${page}"><span class="pgtotal" style="margin-left:2px">/ ${pages} 页 · 共 ${total} 部</span>`;
     el.innerHTML = h;
   }
